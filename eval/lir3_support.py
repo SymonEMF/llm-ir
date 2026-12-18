@@ -60,6 +60,13 @@ Core syntax:
   - Host: io.print(s)->u, io.eprint(s)->u
 """
 
+LIR3_TRAIN_SYSTEM_PROMPT = """\
+You are an llm-ir-v0.3 compiler target. Output ONLY valid, flat (no indentation, no blank lines, no comments) llm-ir-v0.3 code matching the requested signature.
+Types: u, i, f, b, s, [T], {K:V}, opt<T>, res<T, E>, fn(... -> R), T/E decls.
+Values are immutable: assign results of push/pop/remove/set/del back (e.g. xs = push(xs, v)).
+Use `?` to propagate res/opt, `ok_or(opt, err)?` to convert opt to res, and `??` for opt fallback.\
+"""
+
 _SIG_RE = re.compile(r"^F\s+(\w+)\s*\(([^)]*)\)\s*->\s*(.+)$")
 _RES_RE = re.compile(r"res<(\S+)\s+(\S+)>")
 

@@ -1,87 +1,58 @@
-root        ::= (decl "\n")* (func-def "\n")+
+root ::= (decl "\n")* func-def ("\n" func-def)* "\n"?
 
-# --- Typdefinitionen ---
-decl        ::= struct-def | sum-def
-struct-def  ::= "T " ident " { " type-list? " }"
-sum-def     ::= "E " ident " { " variant (", " variant)* " }"
-variant     ::= uint-lit ":(" type-list? ")"
+decl ::= struct-def | sum-def
+struct-def ::= "T " ident " { " (decl-type-list " ")? "}"
+sum-def ::= "E " ident " { " variant (","? " " variant)* " }"
+variant ::= uint-lit ":(" decl-type-list? ")"
+decl-type-list ::= type (","? " " type)*
 
-# --- Typen ---
-type-list   ::= type (", " type)*
-type        ::= "u" | "i" | "f" | "b" | "s"
-              | "[" type "]"
-              | "{" type ":" type "}"
-              | "opt<" type ">"
-              | "res<" type ", " type ">"
-              | "fn(" type-list? " -> " type ")"
-              | ident
+type-list ::= type ("," " "? type)*
+type ::= "u" | "i" | "f" | "b" | "s" | "[" type "]" | "{" type ":" " "? type "}" | "opt<" type ">" | "res<" type ","? " " type ">" | "fn(" (type-list " ")? "-> " type ")" | ident
 
-# --- Funktionen & Blöcke (flach, ohne Einrückung) ---
-func-def    ::= "fn " ident "(" param-list? ") -> " type " " block
-param-list  ::= param (", " param)*
-param       ::= ident ":" type
+func-def ::= "fn " ident "(" param-list? ") -> " type " " block
+param-list ::= param ("," " "? param)*
+param ::= ident ":" " "? type
 
-block       ::= "{\n" stmt+ "}" | "{ " simple-stmt " }"
+block ::= "{}" | "{ " simple-stmt " }" | "{\n" stmt+ "}"
 
-# --- Statements ---
-stmt        ::= (simple-stmt | if-stmt | while-stmt | for-stmt | match-stmt) "\n"
+stmt ::= (simple-stmt | if-stmt | while-stmt | for-stmt | match-stmt) "\n"
 
-simple-stmt ::= "ret " expr
-              | "break"
-              | "continue"
-              | ident (":" type)? " = " expr
-              | expr
+simple-stmt ::= "ret " expr | "break" | "continue" | ident (":" " "? type)? " "? "=" " "? expr | expr
 
-if-stmt     ::= "if " expr " " block (" else " (if-stmt | block))?
-while-stmt  ::= "while " expr " " block
-for-stmt    ::= "for " ident " in " expr (".." expr)? " " block
-match-stmt  ::= "match " expr " {\n" match-arm+ "}"
-match-arm   ::= pattern " => " (block | simple-stmt) "\n"
+if-stmt ::= "if " expr " " block (" else " (if-stmt | block))?
+while-stmt ::= "while " expr " " block
+for-stmt ::= "for " ident " in " expr (".." expr)? " " block
 
-pattern     ::= "ok(" ident ")"
-              | "err(" ident ")"
-              | "some(" ident ")"
-              | "none"
-              | uint-lit ("(" ident-list ")")?
-              | "_"
+match-stmt ::= "match " expr " {\n" match-arm+ "}"
+match-arm ::= pattern " "? "=>" " "? (block | simple-stmt) "\n"
 
-# --- Ausdrücke (geschichtet nach Präzedenz, nicht-linksrekursiv) ---
-expr        ::= or-expr (" ?? " or-expr)*
-or-expr     ::= and-expr (" || " and-expr)*
-and-expr    ::= cmp-expr (" && " cmp-expr)*
-cmp-expr    ::= add-expr (cmp-op add-expr)?
-add-expr    ::= mul-expr (add-op mul-expr)*
-mul-expr    ::= unary-expr (mul-op unary-expr)*
-unary-expr  ::= ("-" | "!") unary-expr | postfix-expr
+pattern ::= "ok(" binding ")" | "err(" binding ")" | "some(" binding ")" | "none" | uint-lit ("(" binding-list ")")? | "_"
+binding-list ::= binding ("," " "? binding)*
+binding ::= ident | "_"
+
+expr ::= or-expr (" "? "??" " "? or-expr)*
+or-expr ::= and-expr (" "? "||" " "? and-expr)*
+and-expr ::= cmp-expr (" "? "&&" " "? cmp-expr)*
+cmp-expr ::= add-expr (" "? cmp-op " "? add-expr)?
+add-expr ::= mul-expr (" "? add-op " "? mul-expr)*
+mul-expr ::= unary-expr (" "? mul-op " "? unary-expr)*
+unary-expr ::= ("-" | "!") unary-expr | postfix-expr
 
 postfix-expr ::= primary postfix-op*
-postfix-op   ::= "(" arg-list? ")"
-               | "[" expr (".." expr)? "]"
-               | "." (uint-lit | ident)
-               | "?"
+postfix-op ::= "(" arg-list? ")" | "[" expr (".." expr)? "]" | "." (uint-lit | ident) | "?"
 
-primary     ::= "ok(" expr ")"
-              | "err(" expr ")"
-              | "some(" expr ")"
-              | "none"
-              | float-lit | int-lit | bool-lit | str-lit | "()"
-              | "[" arg-list? "]"
-              | "{" (kv-pair (", " kv-pair)*)? "}"
-              | "(" expr ")"
-              | ident
+primary ::= "ok(" expr ")" | "err(" expr ")" | "some(" expr ")" | "none" | float-lit | int-lit | bool-lit | str-lit | "()" | "[" arg-list? "]" | "{" (kv-pair ("," " "? kv-pair)*)? "}" | "(" expr ")" | ident
 
-cmp-op      ::= " == " | " != " | " <= " | " >= " | " < " | " > "
-add-op      ::= " + " | " - "
-mul-op      ::= " * " | " / " | " % "
+cmp-op ::= "==" | "!=" | "<=" | ">=" | "<" | ">"
+add-op ::= "+" | "-"
+mul-op ::= "*" | "/" | "%"
 
-arg-list    ::= expr (", " expr)*
-kv-pair     ::= expr ":" expr
-ident-list  ::= ident (", " ident)*
+arg-list ::= expr ("," " "? expr)*
+kv-pair ::= expr ":" " "? expr
 
-# --- Lexik ---
-uint-lit    ::= [0-9]+
-int-lit     ::= [0-9]+
-float-lit   ::= [0-9]+ "." [0-9]+
-bool-lit    ::= "true" | "false"
-str-lit     ::= "\"" ([^"\\\n\r] | "\\" ["\\ntr])* "\""
-ident       ::= [a-z] [a-z0-9_]*
+uint-lit ::= [0-9]+
+int-lit ::= [0-9]+
+float-lit ::= [0-9]+ "." [0-9]+
+bool-lit ::= "true" | "false"
+str-lit ::= "\"" ([^"\\\n\r] | "\\" ("\"" | "\\" | "n" | "t" | "r"))* "\""
+ident ::= [a-z] [a-z0-9_]*

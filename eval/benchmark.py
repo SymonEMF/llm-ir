@@ -792,7 +792,7 @@ class OpenAICompatBackend(Backend):
         send_grammar: bool = False,
         temperature: float = 0.0,
         max_tokens: int = 1024,
-        timeout: float = 120.0,
+        timeout: float = 240.0,
     ) -> None:
         self.url = base_url.rstrip("/") + "/v1/chat/completions"
         self.model = model
@@ -915,7 +915,7 @@ class GeminiBackend(Backend):
 # 4. Auswertung (Parser / Verifier / Runtime)
 # =============================================================================
 
-_FENCE_RE = re.compile(r"```(?:[a-zA-Z0-9_+-]+)?\s*\n(.*?)```", re.DOTALL)
+_FENCE_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 
 
 def extract_code(raw: str) -> str:

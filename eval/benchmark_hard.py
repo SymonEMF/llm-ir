@@ -885,11 +885,32 @@ def run_hard_task(
         else LIR_SYSTEM_PROMPT if mode == "lir"
         else PY_SYSTEM_PROMPT
     )
-    messages: list[dict[str, str]] = [{"role": "user", "content": make_user_prompt(task, mode)}]
+    base_user_msg = {"role": "user", "content": make_user_prompt(task, mode)}
+    messages: list[dict[str, str]] = [base_user_msg]
     attempts: list[AttemptResult] = []
 
     for attempt_idx in range(repair_rounds + 1):
-        resp = backend.generate(sys_prompt, messages, mode=mode, task=task, grammar=grammar)
+        try:
+            resp = backend.generate(sys_prompt, messages, mode=mode, task=task, grammar=grammar)
+        except (TimeoutError, OSError, RuntimeError) as exc:
+            attempts.append(
+                AttemptResult(
+                    attempt=attempt_idx + 1,
+                    code="",
+                    completion_tokens=0,
+                    thought_tokens=0,
+                    tokens_estimated=False,
+                    latency_s=float(getattr(backend, "timeout", 0)),
+                    parse_ok=False,
+                    verify_ok=False,
+                    passed=False,
+                    error_stage="api_error",
+                    error_codes=["API_ERROR"],
+                    feedback=str(exc),
+                )
+            )
+            break
+
         code = extract_code(resp.text)
         if mode == "lir3":
             p_ok, v_ok, passed, stage, codes, fb = eval_lir3(code, task)
@@ -917,13 +938,14 @@ def run_hard_task(
         if passed or attempt_idx >= repair_rounds:
             break
 
-        messages.append({"role": "assistant", "content": code})
-        messages.append(
+        messages = [
+            base_user_msg,
+            {"role": "assistant", "content": code},
             {
                 "role": "user",
                 "content": f"Your previous output failed ({stage}):\n{fb}\nFix it and output ONLY the corrected code.",
-            }
-        )
+            },
+        ]
 
     return TaskResult(task_id=task.id, mode=mode, attempts=attempts)
 
@@ -970,6 +992,53 @@ def run_self_test(tasks: list[HardTask]) -> None:
     if failed:
         raise SystemExit(f"Self-Test fehlgeschlagen ({failed} Aufgaben)")
     print(f"\nAlle {len(tasks)} Referenzlösungen & Test-Checker lokal verifiziert.")
+
+
+def save_results_to_file(out_path_str: str, args: argparse.Namespace, results: list[TaskResult], grammar_text: str | None) -> None:
+    if not out_path_str:
+        return
+    out_path = Path(out_path_str)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    summaries = [summarize(results, m) for m in args.modes]
+    out_path.write_text(
+        json.dumps(
+            {
+                "backend": args.backend,
+                "model": args.model,
+                "grammar": bool(grammar_text),
+                "repair_rounds": args.repair_rounds,
+                "summaries": summaries,
+                "results": [
+                    {
+                        "task_id": r.task_id,
+                        "mode": r.mode,
+                        "pass_at_1": r.pass_at_1,
+                        "pass_final": r.pass_final,
+                        "attempts": [
+                            {
+                                "attempt": a.attempt,
+                                "completion_tokens": a.completion_tokens,
+                                "thought_tokens": a.thought_tokens,
+                                "latency_s": round(a.latency_s, 3),
+                                "parse_ok": a.parse_ok,
+                                "verify_ok": a.verify_ok,
+                                "passed": a.passed,
+                                "error_stage": a.error_stage,
+                                "error_codes": a.error_codes,
+                                "feedback": a.feedback,
+                                "code": a.code,
+                            }
+                            for a in r.attempts
+                        ],
+                    }
+                    for r in results
+                ],
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
 
 
 def main() -> None:
@@ -1049,53 +1118,13 @@ def main() -> None:
                 f"err={','.join(a1.error_codes) or '-'}"
             )
             results.append(res)
+            save_results_to_file(args.out, args, results, grammar_text)
 
     summaries = [summarize(results, m) for m in args.modes]
     print_hard_report(summaries, results)
-
+    save_results_to_file(args.out, args, results, grammar_text)
     if args.out:
-        out_path = Path(args.out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(
-            json.dumps(
-                {
-                    "backend": args.backend,
-                    "model": args.model,
-                    "grammar": bool(grammar_text),
-                    "repair_rounds": args.repair_rounds,
-                    "summaries": summaries,
-                    "results": [
-                        {
-                            "task_id": r.task_id,
-                            "mode": r.mode,
-                            "pass_at_1": r.pass_at_1,
-                            "pass_final": r.pass_final,
-                            "attempts": [
-                                {
-                                    "attempt": a.attempt,
-                                    "completion_tokens": a.completion_tokens,
-                                    "thought_tokens": a.thought_tokens,
-                                    "latency_s": round(a.latency_s, 3),
-                                    "parse_ok": a.parse_ok,
-                                    "verify_ok": a.verify_ok,
-                                    "passed": a.passed,
-                                    "error_stage": a.error_stage,
-                                    "error_codes": a.error_codes,
-                                    "feedback": a.feedback,
-                                    "code": a.code,
-                                }
-                                for a in r.attempts
-                            ],
-                        }
-                        for r in results
-                    ],
-                },
-                indent=2,
-                ensure_ascii=False,
-            ),
-            encoding="utf-8",
-        )
-        print(f"\nGespeichert nach: {out_path}")
+        print(f"\nGespeichert nach: {args.out}")
 
 
 if __name__ == "__main__":

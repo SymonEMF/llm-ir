@@ -1,0 +1,631 @@
+{
+  "backend": "llama",
+  "model": "qwen2.5-coder-7b-q4km",
+  "grammar": false,
+  "repair_rounds": 2,
+  "summaries": [
+    {
+      "mode": "python",
+      "tasks": 6,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 16.7,
+      "pass_final_pct": 33.3,
+      "avg_tokens_attempt1": 407.0,
+      "avg_thought_tokens_attempt1": 0.0,
+      "avg_tokens_total": 1105.3,
+      "tokens_estimated": false,
+      "avg_latency_s": 11.51,
+      "attempt1_errors": {
+        "TEST": 3,
+        "ValueError": 1,
+        "IndexError": 1
+      }
+    },
+    {
+      "mode": "lir3",
+      "tasks": 6,
+      "parse_ok_pct": 0.0,
+      "verify_ok_pct": 0.0,
+      "pass_at_1_pct": 0.0,
+      "pass_final_pct": 0.0,
+      "avg_tokens_attempt1": 726.3,
+      "avg_thought_tokens_attempt1": 0.0,
+      "avg_tokens_total": 2179.0,
+      "tokens_estimated": false,
+      "avg_latency_s": 22.77,
+      "attempt1_errors": {
+        "PARSE": 6
+      }
+    }
+  ],
+  "results": [
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "python",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 472,
+          "thought_tokens": 0,
+          "latency_s": 12.476,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "runtime",
+          "error_codes": [
+            "ValueError"
+          ],
+          "feedback": "Test 'swap_sub_div_trunc' Exception: ValueError: not enough values to unpack (expected 2, got 1)",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack = []\n    pc = 0\n    max_instructions = 50\n    instruction_count = 0\n\n    while instruction_count < max_instructions:\n        if pc < 0 or pc >= len(prog):\n            return ('err', 'PC out of bounds')\n\n        opcode, arg = prog[pc]\n\n        if opcode == 'PUSH':\n            stack.append(arg)\n        elif opcode == 'ADD':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a + b)\n        elif opcode == 'SUB':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a - b)\n        elif opcode == 'DIV':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            if b == 0:\n                return ('err', 'Division by zero')\n            stack.append(a // b)\n        elif opcode == 'DUP':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            stack.append(stack[-1])\n        elif opcode == 'SWAP':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n        elif opcode == 'JMP':\n            off = arg\n            pc += off\n            continue\n        elif opcode == 'JZ':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            cond = stack.pop()\n            if cond == 0:\n                off = arg\n                pc += off\n                continue\n        elif opcode == 'HALT':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            return ('ok', stack[-1])\n\n        pc += 1\n        instruction_count += 1\n\n    return ('err', 'Too many instructions executed')"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 489,
+          "thought_tokens": 0,
+          "latency_s": 13.289,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'swap_sub_div_trunc' fehlgeschlagen: Erwartet ('ok', -3), erhalten ('ok', -4)",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack = []\n    pc = 0\n    max_instructions = 50\n    instruction_count = 0\n\n    while instruction_count < max_instructions:\n        if pc < 0 or pc >= len(prog):\n            return ('err', 'PC out of bounds')\n\n        opcode = prog[pc][0]\n        arg = prog[pc][1] if len(prog[pc]) > 1 else None\n\n        if opcode == 'PUSH':\n            stack.append(arg)\n        elif opcode == 'ADD':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a + b)\n        elif opcode == 'SUB':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a - b)\n        elif opcode == 'DIV':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            if b == 0:\n                return ('err', 'Division by zero')\n            stack.append(a // b)\n        elif opcode == 'DUP':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            stack.append(stack[-1])\n        elif opcode == 'SWAP':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n        elif opcode == 'JMP':\n            off = arg\n            pc += off\n            continue\n        elif opcode == 'JZ':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            cond = stack.pop()\n            if cond == 0:\n                off = arg\n                pc += off\n                continue\n        elif opcode == 'HALT':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            return ('ok', stack[-1])\n\n        pc += 1\n        instruction_count += 1\n\n    return ('err', 'Too many instructions executed')"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 489,
+          "thought_tokens": 0,
+          "latency_s": 13.432,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'swap_sub_div_trunc' fehlgeschlagen: Erwartet ('ok', -3), erhalten ('ok', -4)",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack = []\n    pc = 0\n    max_instructions = 50\n    instruction_count = 0\n\n    while instruction_count < max_instructions:\n        if pc < 0 or pc >= len(prog):\n            return ('err', 'PC out of bounds')\n\n        opcode = prog[pc][0]\n        arg = prog[pc][1] if len(prog[pc]) > 1 else None\n\n        if opcode == 'PUSH':\n            stack.append(arg)\n        elif opcode == 'ADD':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a + b)\n        elif opcode == 'SUB':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a - b)\n        elif opcode == 'DIV':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            if b == 0:\n                return ('err', 'Division by zero')\n            stack.append(a // b)\n        elif opcode == 'DUP':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            stack.append(stack[-1])\n        elif opcode == 'SWAP':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n        elif opcode == 'JMP':\n            off = arg\n            pc += off\n            continue\n        elif opcode == 'JZ':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            cond = stack.pop()\n            if cond == 0:\n                off = arg\n                pc += off\n                continue\n        elif opcode == 'HALT':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            return ('ok', stack[-1])\n\n        pc += 1\n        instruction_count += 1\n\n    return ('err', 'Too many instructions executed')"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "python",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 299,
+          "thought_tokens": 0,
+          "latency_s": 8.221,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'single_comma' fehlgeschlagen: Erwartet ('ok', ['', '']), erhalten ('err', 'Missing closing quote')",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    import re\n    if not line:\n        return ('ok', [])\n    if line[-1] != '\"':\n        return ('err', 'Missing closing quote')\n    if re.search(r'(?<!\")\"(?![\",])', line):\n        return ('err', 'Unescaped quote in unquoted field')\n    fields = []\n    i = 0\n    while i < len(line):\n        if line[i] == '\"':\n            i += 1\n            field = []\n            while i < len(line) and line[i] != '\"':\n                if line[i] == ',':\n                    field.append(',')\n                else:\n                    field.append(line[i])\n                i += 1\n            if i == len(line):\n                return ('err', 'Missing closing quote')\n            if i + 1 < len(line) and line[i + 1] != ',':\n                return ('err', 'Invalid character after closing quote')\n            fields.append(''.join(field))\n            i += 2\n        else:\n            field = []\n            while i < len(line) and line[i] != ',':\n                field.append(line[i])\n                i += 1\n            fields.append(''.join(field))\n            if i < len(line) and line[i] == ',':\n                fields.append('')\n                i += 1\n    return ('ok', fields)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 295,
+          "thought_tokens": 0,
+          "latency_s": 8.318,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'single_comma' fehlgeschlagen: Erwartet ('ok', ['', '']), erhalten ('err', 'Missing closing quote')",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    import re\n    if not line:\n        return ('ok', [])\n    if line[-1] != '\"':\n        return ('err', 'Missing closing quote')\n    if re.search(r'(?<!\")\"(?![\",])', line):\n        return ('err', 'Unescaped quote in unquoted field')\n    fields = []\n    i = 0\n    while i < len(line):\n        if line[i] == '\"':\n            i += 1\n            field = []\n            while i < len(line) and line[i] != '\"':\n                if line[i] == ',':\n                    field.append(',')\n                else:\n                    field.append(line[i])\n                i += 1\n            if i == len(line):\n                return ('err', 'Missing closing quote')\n            if i + 1 < len(line) and line[i + 1] != ',':\n                return ('err', 'Invalid character after closing quote')\n            fields.append(''.join(field))\n            i += 2\n        else:\n            field = []\n            while i < len(line) and line[i] != ',':\n                field.append(line[i])\n                i += 1\n            fields.append(''.join(field))\n            if i < len(line) and line[i] == ',':\n                fields.append('')\n                i += 1\n    return ('ok', fields)"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 295,
+          "thought_tokens": 0,
+          "latency_s": 8.165,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'single_comma' fehlgeschlagen: Erwartet ('ok', ['', '']), erhalten ('err', 'Missing closing quote')",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    import re\n    if not line:\n        return ('ok', [])\n    if line[-1] != '\"':\n        return ('err', 'Missing closing quote')\n    if re.search(r'(?<!\")\"(?![\",])', line):\n        return ('err', 'Unescaped quote in unquoted field')\n    fields = []\n    i = 0\n    while i < len(line):\n        if line[i] == '\"':\n            i += 1\n            field = []\n            while i < len(line) and line[i] != '\"':\n                if line[i] == ',':\n                    field.append(',')\n                else:\n                    field.append(line[i])\n                i += 1\n            if i == len(line):\n                return ('err', 'Missing closing quote')\n            if i + 1 < len(line) and line[i + 1] != ',':\n                return ('err', 'Invalid character after closing quote')\n            fields.append(''.join(field))\n            i += 2\n        else:\n            field = []\n            while i < len(line) and line[i] != ',':\n                field.append(line[i])\n                i += 1\n            fields.append(''.join(field))\n            if i < len(line) and line[i] == ',':\n                fields.append('')\n                i += 1\n    return ('ok', fields)"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "python",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 767,
+          "thought_tokens": 0,
+          "latency_s": 21.65,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'caret_major_miss' fehlgeschlagen: Erwartet ('ok', False), erhalten ('ok', True)",
+          "code": "import re\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    def parse_version(v: str) -> tuple[int, int, int]:\n        if not re.match(r'^\\d+\\.\\d+\\.\\d+$', v):\n            return ('err', 'Invalid version format')\n        return tuple(map(int, v.split('.')))\n\n    def parse_constraint(c: str) -> tuple[str, tuple[int, int, int]]:\n        if c.startswith('^'):\n            m, p, r = map(int, c[1:].split('.'))\n            if m > 0:\n                return ('^', (m, p, r))\n            elif m == 0 and p > 0:\n                return ('^', (0, p, r))\n            elif m == 0 and p == 0:\n                return ('^', (0, 0, r))\n        elif c.startswith('~'):\n            m, p, r = map(int, c[1:].split('.'))\n            return ('~', (m, p, r))\n        elif c in ('>', '<', '>=', '<=', '='):\n            return (c, parse_version(c[1:])[1])\n        else:\n            return ('err', 'Invalid constraint format')\n\n    def compare_versions(v1: tuple[int, int, int], v2: tuple[int, int, int]) -> int:\n        if v1[0] != v2[0]:\n            return v1[0] - v2[0]\n        if v1[1] != v2[1]:\n            return v1[1] - v2[1]\n        return v1[2] - v2[2]\n\n    def match_constraint(v: tuple[int, int, int], c: tuple[str, tuple[int, int, int]]) -> bool:\n        op, cv = c\n        if op == '^':\n            if v[0] > cv[0]:\n                return True\n            if v[0] == cv[0] and v[1] >= cv[1]:\n                return True\n            if v[0] == cv[0] and v[1] == cv[1] and v[2] >= cv[2]:\n                return True\n            return False\n        elif op == '~':\n            if v[0] > cv[0]:\n                return False\n            if v[0] == cv[0] and v[1] >= cv[1]:\n                return True\n            if v[0] == cv[0] and v[1] == cv[1] and v[2] >= cv[2]:\n                return True\n            return False\n        elif op == '>':\n            return compare_versions(v, cv) > 0\n        elif op == '<':\n            return compare_versions(v, cv) < 0\n        elif op == '>=':\n            return compare_versions(v, cv) >= 0\n        elif op == '<=':\n            return compare_versions(v, cv) <= 0\n        elif op == '=':\n            return v == cv\n        else:\n            return False\n\n    v = parse_version(version)\n    if v[0] == 'err':\n        return ('err', v[1])\n\n    cs = constraints.split(',')\n    for c in cs:\n        c = c.strip()\n        if not c:\n            return ('err', 'Empty constraint')\n        c = parse_constraint(c)\n        if c[0] == 'err':\n            return ('err', c[1])\n        if not match_constraint(v, c):\n            return ('ok', False)\n\n    return ('ok', True)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 763,
+          "thought_tokens": 0,
+          "latency_s": 22.515,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'caret_major_miss' fehlgeschlagen: Erwartet ('ok', False), erhalten ('ok', True)",
+          "code": "import re\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    def parse_version(v: str) -> tuple[int, int, int]:\n        if not re.match(r'^\\d+\\.\\d+\\.\\d+$', v):\n            return ('err', 'Invalid version format')\n        return tuple(map(int, v.split('.')))\n\n    def parse_constraint(c: str) -> tuple[str, tuple[int, int, int]]:\n        if c.startswith('^'):\n            m, p, r = map(int, c[1:].split('.'))\n            if m > 0:\n                return ('^', (m, p, r))\n            elif m == 0 and p > 0:\n                return ('^', (0, p, r))\n            elif m == 0 and p == 0:\n                return ('^', (0, 0, r))\n        elif c.startswith('~'):\n            m, p, r = map(int, c[1:].split('.'))\n            return ('~', (m, p, r))\n        elif c in ('>', '<', '>=', '<=', '='):\n            return (c, parse_version(c[1:])[1])\n        else:\n            return ('err', 'Invalid constraint format')\n\n    def compare_versions(v1: tuple[int, int, int], v2: tuple[int, int, int]) -> int:\n        if v1[0] != v2[0]:\n            return v1[0] - v2[0]\n        if v1[1] != v2[1]:\n            return v1[1] - v2[1]\n        return v1[2] - v2[2]\n\n    def match_constraint(v: tuple[int, int, int], c: tuple[str, tuple[int, int, int]]) -> bool:\n        op, cv = c\n        if op == '^':\n            if v[0] > cv[0]:\n                return True\n            if v[0] == cv[0] and v[1] > cv[1]:\n                return True\n            if v[0] == cv[0] and v[1] == cv[1] and v[2] >= cv[2]:\n                return True\n            return False\n        elif op == '~':\n            if v[0] > cv[0]:\n                return False\n            if v[0] == cv[0] and v[1] > cv[1]:\n                return True\n            if v[0] == cv[0] and v[1] == cv[1] and v[2] >= cv[2]:\n                return True\n            return False\n        elif op == '>':\n            return compare_versions(v, cv) > 0\n        elif op == '<':\n            return compare_versions(v, cv) < 0\n        elif op == '>=':\n            return compare_versions(v, cv) >= 0\n        elif op == '<=':\n            return compare_versions(v, cv) <= 0\n        elif op == '=':\n            return v == cv\n        else:\n            return False\n\n    v = parse_version(version)\n    if v[0] == 'err':\n        return ('err', v[1])\n\n    cs = constraints.split(',')\n    for c in cs:\n        c = c.strip()\n        if not c:\n            return ('err', 'Empty constraint')\n        c = parse_constraint(c)\n        if c[0] == 'err':\n            return ('err', c[1])\n        if not match_constraint(v, c):\n            return ('ok', False)\n\n    return ('ok', True)"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 763,
+          "thought_tokens": 0,
+          "latency_s": 22.512,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'caret_major_miss' fehlgeschlagen: Erwartet ('ok', False), erhalten ('ok', True)",
+          "code": "import re\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    def parse_version(v: str) -> tuple[int, int, int]:\n        if not re.match(r'^\\d+\\.\\d+\\.\\d+$', v):\n            return ('err', 'Invalid version format')\n        return tuple(map(int, v.split('.')))\n\n    def parse_constraint(c: str) -> tuple[str, tuple[int, int, int]]:\n        if c.startswith('^'):\n            m, p, r = map(int, c[1:].split('.'))\n            if m > 0:\n                return ('^', (m, p, r))\n            elif m == 0 and p > 0:\n                return ('^', (0, p, r))\n            elif m == 0 and p == 0:\n                return ('^', (0, 0, r))\n        elif c.startswith('~'):\n            m, p, r = map(int, c[1:].split('.'))\n            return ('~', (m, p, r))\n        elif c in ('>', '<', '>=', '<=', '='):\n            return (c, parse_version(c[1:])[1])\n        else:\n            return ('err', 'Invalid constraint format')\n\n    def compare_versions(v1: tuple[int, int, int], v2: tuple[int, int, int]) -> int:\n        if v1[0] != v2[0]:\n            return v1[0] - v2[0]\n        if v1[1] != v2[1]:\n            return v1[1] - v2[1]\n        return v1[2] - v2[2]\n\n    def match_constraint(v: tuple[int, int, int], c: tuple[str, tuple[int, int, int]]) -> bool:\n        op, cv = c\n        if op == '^':\n            if v[0] > cv[0]:\n                return True\n            if v[0] == cv[0] and v[1] > cv[1]:\n                return True\n            if v[0] == cv[0] and v[1] == cv[1] and v[2] >= cv[2]:\n                return True\n            return False\n        elif op == '~':\n            if v[0] > cv[0]:\n                return False\n            if v[0] == cv[0] and v[1] > cv[1]:\n                return True\n            if v[0] == cv[0] and v[1] == cv[1] and v[2] >= cv[2]:\n                return True\n            return False\n        elif op == '>':\n            return compare_versions(v, cv) > 0\n        elif op == '<':\n            return compare_versions(v, cv) < 0\n        elif op == '>=':\n            return compare_versions(v, cv) >= 0\n        elif op == '<=':\n            return compare_versions(v, cv) <= 0\n        elif op == '=':\n            return v == cv\n        else:\n            return False\n\n    v = parse_version(version)\n    if v[0] == 'err':\n        return ('err', v[1])\n\n    cs = constraints.split(',')\n    for c in cs:\n        c = c.strip()\n        if not c:\n            return ('err', 'Empty constraint')\n        c = parse_constraint(c)\n        if c[0] == 'err':\n            return ('err', c[1])\n        if not match_constraint(v, c):\n            return ('ok', False)\n\n    return ('ok', True)"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "python",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 395,
+          "thought_tokens": 0,
+          "latency_s": 11.536,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'left_assoc_sub' fehlgeschlagen: Erwartet ('ok', 5), erhalten ('err', 1)",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    expr = expr.replace(' ', '')\n    if not expr or expr[0] == '(' or expr.count('(') != expr.count(')'):\n        return ('err', 'Invalid expression')\n\n    def parse_term(tokens):\n        if not tokens:\n            return ('err', 'Unexpected end of expression')\n        token = tokens.pop(0)\n        if token.isdigit():\n            return ('ok', int(token))\n        elif token == '(':\n            result, err = parse_expr(tokens)\n            if err:\n                return ('err', err)\n            if tokens and tokens[0] == ')':\n                tokens.pop(0)\n                return result\n            else:\n                return ('err', 'Missing closing parenthesis')\n        else:\n            return ('err', 'Unexpected token')\n\n    def parse_unary(tokens):\n        if not tokens:\n            return ('err', 'Unexpected end of expression')\n        token = tokens[0]\n        if token == '-':\n            tokens.pop(0)\n            result, err = parse_unary(tokens)\n            if err:\n                return ('err', err)\n            return ('ok', -result)\n        else:\n            return parse_term(tokens)\n\n    def parse_expr(tokens):\n        result, err = parse_unary(tokens)\n        if err:\n            return ('err', err)\n        while tokens and tokens[0] in '+-':\n            op = tokens.pop(0)\n            right, err = parse_unary(tokens)\n            if err:\n                return ('err', err)\n            if op == '+':\n                result = result + right\n            else:\n                result = result - right\n        return ('ok', result)\n\n    tokens = list(expr)\n    result, err = parse_expr(tokens)\n    if err:\n        return ('err', err)\n    if tokens:\n        return ('err', 'Unexpected token')\n    return result"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 390,
+          "thought_tokens": 0,
+          "latency_s": 11.644,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'left_assoc_sub' fehlgeschlagen: Erwartet ('ok', 5), erhalten ('err', 1)",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    expr = expr.replace(' ', '')\n    if not expr or expr[0] == '(' or expr.count('(') != expr.count(')'):\n        return ('err', 'Invalid expression')\n\n    def parse_term(tokens):\n        if not tokens:\n            return ('err', 'Unexpected end of expression')\n        token = tokens.pop(0)\n        if token.isdigit():\n            return ('ok', int(token))\n        elif token == '(':\n            result, err = parse_expr(tokens)\n            if err:\n                return ('err', err)\n            if tokens and tokens[0] == ')':\n                tokens.pop(0)\n                return result\n            else:\n                return ('err', 'Missing closing parenthesis')\n        else:\n            return ('err', 'Unexpected token')\n\n    def parse_unary(tokens):\n        if not tokens:\n            return ('err', 'Unexpected end of expression')\n        token = tokens[0]\n        if token == '-':\n            tokens.pop(0)\n            result, err = parse_unary(tokens)\n            if err:\n                return ('err', err)\n            return ('ok', -result)\n        else:\n            return parse_term(tokens)\n\n    def parse_expr(tokens):\n        result, err = parse_unary(tokens)\n        if err:\n            return ('err', err)\n        while tokens and tokens[0] in '+-':\n            op = tokens.pop(0)\n            right, err = parse_unary(tokens)\n            if err:\n                return ('err', err)\n            if op == '+':\n                result = result + right\n            else:\n                result = result - right\n        return ('ok', result)\n\n    tokens = list(expr)\n    result, err = parse_expr(tokens)\n    if err:\n        return ('err', err)\n    if tokens:\n        return ('err', 'Unexpected token')\n    return result"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 390,
+          "thought_tokens": 0,
+          "latency_s": 11.466,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'left_assoc_sub' fehlgeschlagen: Erwartet ('ok', 5), erhalten ('err', 1)",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    expr = expr.replace(' ', '')\n    if not expr or expr[0] == '(' or expr.count('(') != expr.count(')'):\n        return ('err', 'Invalid expression')\n\n    def parse_term(tokens):\n        if not tokens:\n            return ('err', 'Unexpected end of expression')\n        token = tokens.pop(0)\n        if token.isdigit():\n            return ('ok', int(token))\n        elif token == '(':\n            result, err = parse_expr(tokens)\n            if err:\n                return ('err', err)\n            if tokens and tokens[0] == ')':\n                tokens.pop(0)\n                return result\n            else:\n                return ('err', 'Missing closing parenthesis')\n        else:\n            return ('err', 'Unexpected token')\n\n    def parse_unary(tokens):\n        if not tokens:\n            return ('err', 'Unexpected end of expression')\n        token = tokens[0]\n        if token == '-':\n            tokens.pop(0)\n            result, err = parse_unary(tokens)\n            if err:\n                return ('err', err)\n            return ('ok', -result)\n        else:\n            return parse_term(tokens)\n\n    def parse_expr(tokens):\n        result, err = parse_unary(tokens)\n        if err:\n            return ('err', err)\n        while tokens and tokens[0] in '+-':\n            op = tokens.pop(0)\n            right, err = parse_unary(tokens)\n            if err:\n                return ('err', err)\n            if op == '+':\n                result = result + right\n            else:\n                result = result - right\n        return ('ok', result)\n\n    tokens = list(expr)\n    result, err = parse_expr(tokens)\n    if err:\n        return ('err', err)\n    if tokens:\n        return ('err', 'Unexpected token')\n    return result"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "python",
+      "pass_at_1": false,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 291,
+          "thought_tokens": 0,
+          "latency_s": 8.65,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "runtime",
+          "error_codes": [
+            "IndexError"
+          ],
+          "feedback": "Test 'invalid_edge_oob' Exception: IndexError: list index out of range",
+          "code": "from typing import List, Tuple\nfrom collections import defaultdict\n\ndef dag_longest_path(n: int, edges: List[Tuple[int, int, int]], start: int, goal: int) -> Tuple[str, int | None]:\n    if n <= 0 or start < 0 or start >= n or goal < 0 or goal >= n:\n        return ('err', 'Invalid input')\n    \n    graph = defaultdict(list)\n    for u, v, w in edges:\n        graph[u].append((v, w))\n    \n    dist = [float('-inf')] * n\n    dist[start] = 0\n    \n    def has_cycle(node: int, visited: set) -> bool:\n        if node in visited:\n            return True\n        visited.add(node)\n        for neighbor, _ in graph[node]:\n            if has_cycle(neighbor, visited):\n                return True\n        visited.remove(node)\n        return False\n    \n    if any(has_cycle(node, set()) for node in range(n)):\n        return ('err', 'Graph contains a cycle')\n    \n    for u in range(n):\n        for v, w in graph[u]:\n            if dist[u] != float('-inf') and dist[u] + w > dist[v]:\n                dist[v] = dist[u] + w\n    \n    return ('ok', dist[goal] if dist[goal] != float('-inf') else None)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 316,
+          "thought_tokens": 0,
+          "latency_s": 9.51,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from typing import List, Tuple\nfrom collections import defaultdict\n\ndef dag_longest_path(n: int, edges: List[Tuple[int, int, int]], start: int, goal: int) -> Tuple[str, int | None]:\n    if n <= 0 or start < 0 or start >= n or goal < 0 or goal >= n:\n        return ('err', 'Invalid input')\n    \n    graph = defaultdict(list)\n    for u, v, w in edges:\n        if u < 0 or u >= n or v < 0 or v >= n:\n            return ('err', 'Invalid edge')\n        graph[u].append((v, w))\n    \n    dist = [float('-inf')] * n\n    dist[start] = 0\n    \n    def has_cycle(node: int, visited: set) -> bool:\n        if node in visited:\n            return True\n        visited.add(node)\n        for neighbor, _ in graph[node]:\n            if has_cycle(neighbor, visited):\n                return True\n        visited.remove(node)\n        return False\n    \n    if any(has_cycle(node, set()) for node in range(n)):\n        return ('err', 'Graph contains a cycle')\n    \n    for u in range(n):\n        for v, w in graph[u]:\n            if dist[u] != float('-inf') and dist[u] + w > dist[v]:\n                dist[v] = dist[u] + w\n    \n    return ('ok', dist[goal] if dist[goal] != float('-inf') else None)"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 218,
+          "thought_tokens": 0,
+          "latency_s": 6.549,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import OrderedDict\n\ndef lru_sim(cap: int, ops: list[tuple[str, int] | tuple[str, int, int]]) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return ('err', 'Invalid capacity')\n    \n    cache = OrderedDict()\n    results = []\n    \n    for op in ops:\n        if op[0] == 'GET':\n            key = op[1]\n            if key in cache:\n                cache.move_to_end(key)\n                results.append(cache[key])\n            else:\n                results.append(None)\n        elif op[0] == 'PUT':\n            key, value = op[1], op[2]\n            if key in cache:\n                cache.move_to_end(key)\n            cache[key] = value\n            if len(cache) > cap:\n                cache.popitem(last=False)\n        elif op[0] == 'DEL':\n            key = op[1]\n            if key in cache:\n                del cache[key]\n    \n    return ('ok', results)"
+        }
+      ]
+    },
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 523,
+          "thought_tokens": 0,
+          "latency_s": 16.525,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i, (), (), (), (), i, i, () }\nt1 { 0:(i), 1:(), 2:(), 3:(), 4:(), 5:(), 6:(i), 7:(i), 8:() }\n\nfn f0(a0:[t0]) -> res<i, s> {\n  let pc = 0;\n  let stack: [t0] = [];\n  let executed = 0;\n\n  while pc < len(a0) && executed < 50 {\n    match a0[pc] {\n      0 => {\n        let v = a0[pc + 1];\n        push(stack, v);\n        pc += 2;\n      },\n      1 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, a + b);\n        pc += 1;\n      },\n      2 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, a - b);\n        pc += 1;\n      },\n      3 => {\n        let b = pop(stack);\n        if b == 0 {\n          return err(\"division by zero\");\n        }\n        let a = pop(stack);\n        push(stack, a / b);\n        pc += 1;\n      },\n      4 => {\n        let a = pop(stack);\n        push(stack, a);\n        push(stack, a);\n        pc += 1;\n      },\n      5 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, b);\n        push(stack, a);\n        pc += 1;\n      },\n      6 => {\n        let off = a0[pc + 1];\n        pc += 2 + off;\n      },\n      7 => {\n        let off = a0[pc + 1];\n        let cond = pop(stack);\n        if cond == 0 {\n          pc += 2 + off;\n        } else {\n          pc += 2;\n        }\n      },\n      8 => {\n        let result = pop(stack);\n        return ok(result);\n      },\n      _ => return err(\"invalid opcode\")\n    }\n    executed += 1;\n  }\n\n  if pc >= len(a0) {\n    return err(\"pc out of bounds\");\n  }\n\n  if executed >= 50 {\n    return err(\"too many instructions executed\");\n  }\n\n  return err(\"stack underflow\");\n}\n```"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 523,
+          "thought_tokens": 0,
+          "latency_s": 15.903,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i, (), (), (), (), i, i, () }\nt1 { 0:(i), 1:(), 2:(), 3:(), 4:(), 5:(), 6:(i), 7:(i), 8:() }\n\nfn f0(a0:[t0]) -> res<i, s> {\n  let pc = 0;\n  let stack: [t0] = [];\n  let executed = 0;\n\n  while pc < len(a0) && executed < 50 {\n    match a0[pc] {\n      0 => {\n        let v = a0[pc + 1];\n        push(stack, v);\n        pc += 2;\n      },\n      1 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, a + b);\n        pc += 1;\n      },\n      2 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, a - b);\n        pc += 1;\n      },\n      3 => {\n        let b = pop(stack);\n        if b == 0 {\n          return err(\"division by zero\");\n        }\n        let a = pop(stack);\n        push(stack, a / b);\n        pc += 1;\n      },\n      4 => {\n        let a = pop(stack);\n        push(stack, a);\n        push(stack, a);\n        pc += 1;\n      },\n      5 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, b);\n        push(stack, a);\n        pc += 1;\n      },\n      6 => {\n        let off = a0[pc + 1];\n        pc += 2 + off;\n      },\n      7 => {\n        let off = a0[pc + 1];\n        let cond = pop(stack);\n        if cond == 0 {\n          pc += 2 + off;\n        } else {\n          pc += 2;\n        }\n      },\n      8 => {\n        let result = pop(stack);\n        return ok(result);\n      },\n      _ => return err(\"invalid opcode\")\n    }\n    executed += 1;\n  }\n\n  if pc >= len(a0) {\n    return err(\"pc out of bounds\");\n  }\n\n  if executed >= 50 {\n    return err(\"too many instructions executed\");\n  }\n\n  return err(\"stack underflow\");\n}\n```"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 523,
+          "thought_tokens": 0,
+          "latency_s": 15.943,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i, (), (), (), (), i, i, () }\nt1 { 0:(i), 1:(), 2:(), 3:(), 4:(), 5:(), 6:(i), 7:(i), 8:() }\n\nfn f0(a0:[t0]) -> res<i, s> {\n  let pc = 0;\n  let stack: [t0] = [];\n  let executed = 0;\n\n  while pc < len(a0) && executed < 50 {\n    match a0[pc] {\n      0 => {\n        let v = a0[pc + 1];\n        push(stack, v);\n        pc += 2;\n      },\n      1 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, a + b);\n        pc += 1;\n      },\n      2 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, a - b);\n        pc += 1;\n      },\n      3 => {\n        let b = pop(stack);\n        if b == 0 {\n          return err(\"division by zero\");\n        }\n        let a = pop(stack);\n        push(stack, a / b);\n        pc += 1;\n      },\n      4 => {\n        let a = pop(stack);\n        push(stack, a);\n        push(stack, a);\n        pc += 1;\n      },\n      5 => {\n        let b = pop(stack);\n        let a = pop(stack);\n        push(stack, b);\n        push(stack, a);\n        pc += 1;\n      },\n      6 => {\n        let off = a0[pc + 1];\n        pc += 2 + off;\n      },\n      7 => {\n        let off = a0[pc + 1];\n        let cond = pop(stack);\n        if cond == 0 {\n          pc += 2 + off;\n        } else {\n          pc += 2;\n        }\n      },\n      8 => {\n        let result = pop(stack);\n        return ok(result);\n      },\n      _ => return err(\"invalid opcode\")\n    }\n    executed += 1;\n  }\n\n  if pc >= len(a0) {\n    return err(\"pc out of bounds\");\n  }\n\n  if executed >= 50 {\n    return err(\"too many instructions executed\");\n  }\n\n  return err(\"stack underflow\");\n}\n```"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 356,
+          "thought_tokens": 0,
+          "latency_s": 10.958,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { [s], s }\nt1 { 0:([s], s), 1:s }\n\nfn f0(a0:s) -> res<[s], s> {\n  let mut fields: [s] = [];\n  let mut i: i = 0;\n  let len: i = len(a0);\n  let mut in_quote: b = false;\n  let mut current_field: s = \"\";\n\n  while i < len {\n    let c: s = a0[i];\n    if c == '\"' {\n      if in_quote {\n        if i + 1 < len && a0[i + 1] == '\"' {\n          current_field += \"\\\"\";\n          i += 2;\n        } else if i + 1 < len && a0[i + 1] == ',' {\n          current_field += \",\";\n          i += 2;\n        } else if i + 1 == len {\n          return err(\"Unterminated quote\");\n        } else {\n          return err(\"Invalid character after quote\");\n        }\n      } else {\n        in_quote = true;\n        i += 1;\n      }\n    } else if c == ',' {\n      if in_quote {\n        current_field += \",\";\n        i += 1;\n      } else {\n        fields.push(current_field);\n        current_field = \"\";\n        i += 1;\n      }\n    } else {\n      if in_quote {\n        current_field += c;\n        i += 1;\n      } else {\n        return err(\"Unexpected character outside quote\");\n      }\n    }\n  }\n\n  if in_quote {\n    return err(\"Unterminated quote\");\n  }\n\n  fields.push(current_field);\n  ok(fields)\n}\n```"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 356,
+          "thought_tokens": 0,
+          "latency_s": 11.051,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { [s], s }\nt1 { 0:([s], s), 1:s }\n\nfn f0(a0:s) -> res<[s], s> {\n  let mut fields: [s] = [];\n  let mut i: i = 0;\n  let len: i = len(a0);\n  let mut in_quote: b = false;\n  let mut current_field: s = \"\";\n\n  while i < len {\n    let c: s = a0[i];\n    if c == '\"' {\n      if in_quote {\n        if i + 1 < len && a0[i + 1] == '\"' {\n          current_field += \"\\\"\";\n          i += 2;\n        } else if i + 1 < len && a0[i + 1] == ',' {\n          current_field += \",\";\n          i += 2;\n        } else if i + 1 == len {\n          return err(\"Unterminated quote\");\n        } else {\n          return err(\"Invalid character after quote\");\n        }\n      } else {\n        in_quote = true;\n        i += 1;\n      }\n    } else if c == ',' {\n      if in_quote {\n        current_field += \",\";\n        i += 1;\n      } else {\n        fields.push(current_field);\n        current_field = \"\";\n        i += 1;\n      }\n    } else {\n      if in_quote {\n        current_field += c;\n        i += 1;\n      } else {\n        return err(\"Unexpected character outside quote\");\n      }\n    }\n  }\n\n  if in_quote {\n    return err(\"Unterminated quote\");\n  }\n\n  fields.push(current_field);\n  ok(fields)\n}\n```"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 356,
+          "thought_tokens": 0,
+          "latency_s": 10.889,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { [s], s }\nt1 { 0:([s], s), 1:s }\n\nfn f0(a0:s) -> res<[s], s> {\n  let mut fields: [s] = [];\n  let mut i: i = 0;\n  let len: i = len(a0);\n  let mut in_quote: b = false;\n  let mut current_field: s = \"\";\n\n  while i < len {\n    let c: s = a0[i];\n    if c == '\"' {\n      if in_quote {\n        if i + 1 < len && a0[i + 1] == '\"' {\n          current_field += \"\\\"\";\n          i += 2;\n        } else if i + 1 < len && a0[i + 1] == ',' {\n          current_field += \",\";\n          i += 2;\n        } else if i + 1 == len {\n          return err(\"Unterminated quote\");\n        } else {\n          return err(\"Invalid character after quote\");\n        }\n      } else {\n        in_quote = true;\n        i += 1;\n      }\n    } else if c == ',' {\n      if in_quote {\n        current_field += \",\";\n        i += 1;\n      } else {\n        fields.push(current_field);\n        current_field = \"\";\n        i += 1;\n      }\n    } else {\n      if in_quote {\n        current_field += c;\n        i += 1;\n      } else {\n        return err(\"Unexpected character outside quote\");\n      }\n    }\n  }\n\n  if in_quote {\n    return err(\"Unterminated quote\");\n  }\n\n  fields.push(current_field);\n  ok(fields)\n}\n```"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 2048,
+          "thought_tokens": 0,
+          "latency_s": 63.715,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { s, s }\nt1 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt2 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt3 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt4 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt5 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt6 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt7 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt8 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt9 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt10 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt11 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt12 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt13 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt14 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt15 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt16 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt17 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt18 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 2048,
+          "thought_tokens": 0,
+          "latency_s": 67.435,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { s, s }\nt1 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt2 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt3 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt4 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt5 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt6 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt7 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt8 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt9 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt10 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt11 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt12 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt13 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt14 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt15 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt16 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt17 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt18 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 2048,
+          "thought_tokens": 0,
+          "latency_s": 67.794,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { s, s }\nt1 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt2 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt3 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt4 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt5 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt6 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt7 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt8 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt9 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt10 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt11 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt12 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt13 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt14 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt15 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt16 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt17 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0, 0, 0), 8:(0, 0, 0), 9:(0, 0, 0) }\nt18 { 0:(0, 0, 0), 1:(0, 0, 0), 2:(0, 0, 0), 3:(0, 0, 0), 4:(0, 0, 0), 5:(0, 0, 0), 6:(0, 0, 0), 7:(0"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 634,
+          "thought_tokens": 0,
+          "latency_s": 19.988,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { s, i }\nt1 { 0:(s, s), 1:(i, s) }\n\nfn f0(a0:s) -> res<i, s> {\n  let tokens = split(a0, \" \");\n  let mut pos = 0;\n\n  fn parse_expr() -> res<i, s> {\n    let result = parse_term();\n    if result.is_err() { return result; }\n    let mut value = result.unwrap();\n    while pos < len(tokens) {\n      let op = tokens[pos];\n      pos += 1;\n      if op == \"+\" {\n        let term = parse_term();\n        if term.is_err() { return term; }\n        value += term.unwrap();\n      } else if op == \"-\" {\n        let term = parse_term();\n        if term.is_err() { return term; }\n        value -= term.unwrap();\n      } else {\n        break;\n      }\n    }\n    Ok(value)\n  }\n\n  fn parse_term() -> res<i, s> {\n    let result = parse_unary();\n    if result.is_err() { return result; }\n    let mut value = result.unwrap();\n    while pos < len(tokens) {\n      let op = tokens[pos];\n      pos += 1;\n      if op == \"*\" {\n        let unary = parse_unary();\n        if unary.is_err() { return unary; }\n        value *= unary.unwrap();\n      } else if op == \"/\" {\n        let unary = parse_unary();\n        if unary.is_err() { return unary; }\n        let divisor = unary.unwrap();\n        if divisor == 0 { return Err((\"err\", \"division by zero\")); }\n        value /= divisor;\n      } else {\n        break;\n      }\n    }\n    Ok(value)\n  }\n\n  fn parse_unary() -> res<i, s> {\n    if pos >= len(tokens) { return Err((\"err\", \"unexpected end\")); }\n    let op = tokens[pos];\n    pos += 1;\n    if op == \"-\" {\n      let unary = parse_unary();\n      if unary.is_err() { return unary; }\n      Ok(-unary.unwrap());\n    } else {\n      return parse_primary();\n    }\n  }\n\n  fn parse_primary() -> res<i, s> {\n    if pos >= len(tokens) { return Err((\"err\", \"unexpected end\")); }\n    let token = tokens[pos];\n    pos += 1;\n    if is_digit(token) {\n      return Ok(parse_i(token).unwrap());\n    } else if token == \"(\" {\n      let result = parse_expr();\n      if result.is_err() { return result; }\n      if pos < len(tokens) && tokens[pos] == \")\" {\n        pos += 1;\n        return result;\n      } else {\n        return Err((\"err\", \"expected closing parenthesis\"));\n      }\n    } else {\n      return Err((\"err\", \"unexpected token\"));\n    }\n  }\n\n  let result = parse_expr();\n  if pos < len(tokens) { return Err((\"err\", \"unexpected token\")); }\n  result\n}\n```"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 634,
+          "thought_tokens": 0,
+          "latency_s": 20.029,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { s, i }\nt1 { 0:(s, s), 1:(i, s) }\n\nfn f0(a0:s) -> res<i, s> {\n  let tokens = split(a0, \" \");\n  let mut pos = 0;\n\n  fn parse_expr() -> res<i, s> {\n    let result = parse_term();\n    if result.is_err() { return result; }\n    let mut value = result.unwrap();\n    while pos < len(tokens) {\n      let op = tokens[pos];\n      pos += 1;\n      if op == \"+\" {\n        let term = parse_term();\n        if term.is_err() { return term; }\n        value += term.unwrap();\n      } else if op == \"-\" {\n        let term = parse_term();\n        if term.is_err() { return term; }\n        value -= term.unwrap();\n      } else {\n        break;\n      }\n    }\n    Ok(value)\n  }\n\n  fn parse_term() -> res<i, s> {\n    let result = parse_unary();\n    if result.is_err() { return result; }\n    let mut value = result.unwrap();\n    while pos < len(tokens) {\n      let op = tokens[pos];\n      pos += 1;\n      if op == \"*\" {\n        let unary = parse_unary();\n        if unary.is_err() { return unary; }\n        value *= unary.unwrap();\n      } else if op == \"/\" {\n        let unary = parse_unary();\n        if unary.is_err() { return unary; }\n        let divisor = unary.unwrap();\n        if divisor == 0 { return Err((\"err\", \"division by zero\")); }\n        value /= divisor;\n      } else {\n        break;\n      }\n    }\n    Ok(value)\n  }\n\n  fn parse_unary() -> res<i, s> {\n    if pos >= len(tokens) { return Err((\"err\", \"unexpected end\")); }\n    let op = tokens[pos];\n    pos += 1;\n    if op == \"-\" {\n      let unary = parse_unary();\n      if unary.is_err() { return unary; }\n      Ok(-unary.unwrap());\n    } else {\n      return parse_primary();\n    }\n  }\n\n  fn parse_primary() -> res<i, s> {\n    if pos >= len(tokens) { return Err((\"err\", \"unexpected end\")); }\n    let token = tokens[pos];\n    pos += 1;\n    if is_digit(token) {\n      return Ok(parse_i(token).unwrap());\n    } else if token == \"(\" {\n      let result = parse_expr();\n      if result.is_err() { return result; }\n      if pos < len(tokens) && tokens[pos] == \")\" {\n        pos += 1;\n        return result;\n      } else {\n        return Err((\"err\", \"expected closing parenthesis\"));\n      }\n    } else {\n      return Err((\"err\", \"unexpected token\"));\n    }\n  }\n\n  let result = parse_expr();\n  if pos < len(tokens) { return Err((\"err\", \"unexpected token\")); }\n  result\n}\n```"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 634,
+          "thought_tokens": 0,
+          "latency_s": 20.033,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { s, i }\nt1 { 0:(s, s), 1:(i, s) }\n\nfn f0(a0:s) -> res<i, s> {\n  let tokens = split(a0, \" \");\n  let mut pos = 0;\n\n  fn parse_expr() -> res<i, s> {\n    let result = parse_term();\n    if result.is_err() { return result; }\n    let mut value = result.unwrap();\n    while pos < len(tokens) {\n      let op = tokens[pos];\n      pos += 1;\n      if op == \"+\" {\n        let term = parse_term();\n        if term.is_err() { return term; }\n        value += term.unwrap();\n      } else if op == \"-\" {\n        let term = parse_term();\n        if term.is_err() { return term; }\n        value -= term.unwrap();\n      } else {\n        break;\n      }\n    }\n    Ok(value)\n  }\n\n  fn parse_term() -> res<i, s> {\n    let result = parse_unary();\n    if result.is_err() { return result; }\n    let mut value = result.unwrap();\n    while pos < len(tokens) {\n      let op = tokens[pos];\n      pos += 1;\n      if op == \"*\" {\n        let unary = parse_unary();\n        if unary.is_err() { return unary; }\n        value *= unary.unwrap();\n      } else if op == \"/\" {\n        let unary = parse_unary();\n        if unary.is_err() { return unary; }\n        let divisor = unary.unwrap();\n        if divisor == 0 { return Err((\"err\", \"division by zero\")); }\n        value /= divisor;\n      } else {\n        break;\n      }\n    }\n    Ok(value)\n  }\n\n  fn parse_unary() -> res<i, s> {\n    if pos >= len(tokens) { return Err((\"err\", \"unexpected end\")); }\n    let op = tokens[pos];\n    pos += 1;\n    if op == \"-\" {\n      let unary = parse_unary();\n      if unary.is_err() { return unary; }\n      Ok(-unary.unwrap());\n    } else {\n      return parse_primary();\n    }\n  }\n\n  fn parse_primary() -> res<i, s> {\n    if pos >= len(tokens) { return Err((\"err\", \"unexpected end\")); }\n    let token = tokens[pos];\n    pos += 1;\n    if is_digit(token) {\n      return Ok(parse_i(token).unwrap());\n    } else if token == \"(\" {\n      let result = parse_expr();\n      if result.is_err() { return result; }\n      if pos < len(tokens) && tokens[pos] == \")\" {\n        pos += 1;\n        return result;\n      } else {\n        return Err((\"err\", \"expected closing parenthesis\"));\n      }\n    } else {\n      return Err((\"err\", \"unexpected token\"));\n    }\n  }\n\n  let result = parse_expr();\n  if pos < len(tokens) { return Err((\"err\", \"unexpected token\")); }\n  result\n}\n```"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 405,
+          "thought_tokens": 0,
+          "latency_s": 12.923,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i i i }  # (u, v, weight)\n\nfn f0(a0:i, a1:[t0], a2:i, a3:i) -> res<opt<i>, s> {\n  let n = a0;\n  let edges = a1;\n  let start = a2;\n  let goal = a3;\n\n  if n <= 0 || start < 0 || start >= n || goal < 0 || goal >= n {\n    return err(\"Invalid input\");\n  }\n\n  let mut graph: [opt<[t0]>] = [none; n];\n  for edge in edges {\n    let u = edge.0;\n    let v = edge.1;\n    let w = edge.2;\n    graph[u] = some(push(graph[u], edge));\n  }\n\n  let mut dist: [opt<i>] = [none; n];\n  dist[start] = some(0);\n\n  for _ in 0..n {\n    let mut updated = false;\n    for u in 0..n {\n      if let some(edges_u) = graph[u] {\n        for edge in edges_u {\n          let v = edge.1;\n          let w = edge.2;\n          if let some(dist_u) = dist[u] {\n            let new_dist = dist_u + w;\n            if let none = dist[v] {\n              dist[v] = some(new_dist);\n              updated = true;\n            } else if let some(dist_v) = dist[v] {\n              if new_dist > dist_v {\n                dist[v] = some(new_dist);\n                updated = true;\n              }\n            }\n          }\n        }\n      }\n    }\n    if !updated {\n      break;\n    }\n  }\n\n  if let some(dist_goal) = dist[goal] {\n    return ok(some(dist_goal));\n  } else {\n    return ok(none);\n  }\n}\n```"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 405,
+          "thought_tokens": 0,
+          "latency_s": 12.797,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i i i }  # (u, v, weight)\n\nfn f0(a0:i, a1:[t0], a2:i, a3:i) -> res<opt<i>, s> {\n  let n = a0;\n  let edges = a1;\n  let start = a2;\n  let goal = a3;\n\n  if n <= 0 || start < 0 || start >= n || goal < 0 || goal >= n {\n    return err(\"Invalid input\");\n  }\n\n  let mut graph: [opt<[t0]>] = [none; n];\n  for edge in edges {\n    let u = edge.0;\n    let v = edge.1;\n    let w = edge.2;\n    graph[u] = some(push(graph[u], edge));\n  }\n\n  let mut dist: [opt<i>] = [none; n];\n  dist[start] = some(0);\n\n  for _ in 0..n {\n    let mut updated = false;\n    for u in 0..n {\n      if let some(edges_u) = graph[u] {\n        for edge in edges_u {\n          let v = edge.1;\n          let w = edge.2;\n          if let some(dist_u) = dist[u] {\n            let new_dist = dist_u + w;\n            if let none = dist[v] {\n              dist[v] = some(new_dist);\n              updated = true;\n            } else if let some(dist_v) = dist[v] {\n              if new_dist > dist_v {\n                dist[v] = some(new_dist);\n                updated = true;\n              }\n            }\n          }\n        }\n      }\n    }\n    if !updated {\n      break;\n    }\n  }\n\n  if let some(dist_goal) = dist[goal] {\n    return ok(some(dist_goal));\n  } else {\n    return ok(none);\n  }\n}\n```"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 405,
+          "thought_tokens": 0,
+          "latency_s": 12.795,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i i i }  # (u, v, weight)\n\nfn f0(a0:i, a1:[t0], a2:i, a3:i) -> res<opt<i>, s> {\n  let n = a0;\n  let edges = a1;\n  let start = a2;\n  let goal = a3;\n\n  if n <= 0 || start < 0 || start >= n || goal < 0 || goal >= n {\n    return err(\"Invalid input\");\n  }\n\n  let mut graph: [opt<[t0]>] = [none; n];\n  for edge in edges {\n    let u = edge.0;\n    let v = edge.1;\n    let w = edge.2;\n    graph[u] = some(push(graph[u], edge));\n  }\n\n  let mut dist: [opt<i>] = [none; n];\n  dist[start] = some(0);\n\n  for _ in 0..n {\n    let mut updated = false;\n    for u in 0..n {\n      if let some(edges_u) = graph[u] {\n        for edge in edges_u {\n          let v = edge.1;\n          let w = edge.2;\n          if let some(dist_u) = dist[u] {\n            let new_dist = dist_u + w;\n            if let none = dist[v] {\n              dist[v] = some(new_dist);\n              updated = true;\n            } else if let some(dist_v) = dist[v] {\n              if new_dist > dist_v {\n                dist[v] = some(new_dist);\n                updated = true;\n              }\n            }\n          }\n        }\n      }\n    }\n    if !updated {\n      break;\n    }\n  }\n\n  if let some(dist_goal) = dist[goal] {\n    return ok(some(dist_goal));\n  } else {\n    return ok(none);\n  }\n}\n```"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 392,
+          "thought_tokens": 0,
+          "latency_s": 12.529,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i, i i, i }\nt1 { 0:(i), 1:(i i), 2:(i) }\n\nfn f0(cap:i, ops:[t1]) -> res<[opt<i>], s> {\n  if cap <= 0 {\n    return err(\"Invalid capacity\")\n  }\n\n  let cache: {i:i} = {}\n  let recency: [i] = []\n\n  fn get(key:i) -> opt<i> {\n    if has(cache, key) {\n      let value = cache[key]\n      let index = find(recency, key)\n      if index != -1 {\n        remove(recency, index)\n      }\n      push(recency, key)\n      return some(value)\n    } else {\n      return none\n    }\n  }\n\n  fn put(key:i, value:i) {\n    if has(cache, key) {\n      cache[key] = value\n    } else {\n      if len(cache) >= cap {\n        let oldest_key = pop(recency)\n        del(cache, oldest_key)\n      }\n      cache[key] = value\n      push(recency, key)\n    }\n  }\n\n  fn del(key:i) {\n    if has(cache, key) {\n      del(cache, key)\n      remove(recency, find(recency, key))\n    }\n  }\n\n  let results: [opt<i>] = []\n  for op in ops {\n    match op {\n      0 => {\n        let key = op.0\n        push(results, get(key))\n      },\n      1 => {\n        let key = op.1.0\n        let value = op.1.1\n        put(key, value)\n      },\n      2 => {\n        let key = op.0\n        del(key)\n      },\n      _ => {}\n    }\n  }\n\n  return ok(results)\n}\n```"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 392,
+          "thought_tokens": 0,
+          "latency_s": 12.447,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i, i i, i }\nt1 { 0:(i), 1:(i i), 2:(i) }\n\nfn f0(cap:i, ops:[t1]) -> res<[opt<i>], s> {\n  if cap <= 0 {\n    return err(\"Invalid capacity\")\n  }\n\n  let cache: {i:i} = {}\n  let recency: [i] = []\n\n  fn get(key:i) -> opt<i> {\n    if has(cache, key) {\n      let value = cache[key]\n      let index = find(recency, key)\n      if index != -1 {\n        remove(recency, index)\n      }\n      push(recency, key)\n      return some(value)\n    } else {\n      return none\n    }\n  }\n\n  fn put(key:i, value:i) {\n    if has(cache, key) {\n      cache[key] = value\n    } else {\n      if len(cache) >= cap {\n        let oldest_key = pop(recency)\n        del(cache, oldest_key)\n      }\n      cache[key] = value\n      push(recency, key)\n    }\n  }\n\n  fn del(key:i) {\n    if has(cache, key) {\n      del(cache, key)\n      remove(recency, find(recency, key))\n    }\n  }\n\n  let results: [opt<i>] = []\n  for op in ops {\n    match op {\n      0 => {\n        let key = op.0\n        push(results, get(key))\n      },\n      1 => {\n        let key = op.1.0\n        let value = op.1.1\n        put(key, value)\n      },\n      2 => {\n        let key = op.0\n        del(key)\n      },\n      _ => {}\n    }\n  }\n\n  return ok(results)\n}\n```"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 392,
+          "thought_tokens": 0,
+          "latency_s": 12.441,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Zeichen bei '```llm-ir-v0'",
+          "code": "```llm-ir-v0.3\nt0 { i, i i, i }\nt1 { 0:(i), 1:(i i), 2:(i) }\n\nfn f0(cap:i, ops:[t1]) -> res<[opt<i>], s> {\n  if cap <= 0 {\n    return err(\"Invalid capacity\")\n  }\n\n  let cache: {i:i} = {}\n  let recency: [i] = []\n\n  fn get(key:i) -> opt<i> {\n    if has(cache, key) {\n      let value = cache[key]\n      let index = find(recency, key)\n      if index != -1 {\n        remove(recency, index)\n      }\n      push(recency, key)\n      return some(value)\n    } else {\n      return none\n    }\n  }\n\n  fn put(key:i, value:i) {\n    if has(cache, key) {\n      cache[key] = value\n    } else {\n      if len(cache) >= cap {\n        let oldest_key = pop(recency)\n        del(cache, oldest_key)\n      }\n      cache[key] = value\n      push(recency, key)\n    }\n  }\n\n  fn del(key:i) {\n    if has(cache, key) {\n      del(cache, key)\n      remove(recency, find(recency, key))\n    }\n  }\n\n  let results: [opt<i>] = []\n  for op in ops {\n    match op {\n      0 => {\n        let key = op.0\n        push(results, get(key))\n      },\n      1 => {\n        let key = op.1.0\n        let value = op.1.1\n        put(key, value)\n      },\n      2 => {\n        let key = op.0\n        del(key)\n      },\n      _ => {}\n    }\n  }\n\n  return ok(results)\n}\n```"
+        }
+      ]
+    }
+  ]
+}
