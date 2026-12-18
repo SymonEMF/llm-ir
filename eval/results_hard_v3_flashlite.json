@@ -1,0 +1,520 @@
+{
+  "backend": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "grammar": false,
+  "repair_rounds": 2,
+  "summaries": [
+    {
+      "mode": "python",
+      "tasks": 6,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 83.3,
+      "pass_final_pct": 100.0,
+      "avg_tokens_attempt1": 715.5,
+      "avg_thought_tokens_attempt1": 0.0,
+      "avg_tokens_total": 782.2,
+      "tokens_estimated": false,
+      "avg_latency_s": 2.35,
+      "attempt1_errors": {
+        "TEST": 1
+      }
+    },
+    {
+      "mode": "lir3",
+      "tasks": 6,
+      "parse_ok_pct": 33.3,
+      "verify_ok_pct": 16.7,
+      "pass_at_1_pct": 16.7,
+      "pass_final_pct": 33.3,
+      "avg_tokens_attempt1": 1320.7,
+      "avg_thought_tokens_attempt1": 0.0,
+      "avg_tokens_total": 3287.0,
+      "tokens_estimated": false,
+      "avg_latency_s": 3.35,
+      "attempt1_errors": {
+        "V303": 33,
+        "V308": 15,
+        "PARSE": 4,
+        "V315": 4,
+        "V306": 2
+      }
+    }
+  ],
+  "results": [
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 620,
+          "thought_tokens": 0,
+          "latency_s": 2.075,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def vm_exec(prog: list[tuple]) -> tuple[str, int | str]:\n    stack = []\n    pc = 0\n    instructions_executed = 0\n    prog_len = len(prog)\n\n    while True:\n        if instructions_executed >= 50:\n            return ('err', 'Too many instructions')\n        \n        if pc < 0 or pc >= prog_len:\n            return ('err', 'PC out of bounds')\n        \n        instructions_executed += 1\n        instr = prog[pc]\n        op = instr[0]\n        \n        if op == 'PUSH':\n            stack.append(instr[1])\n            pc += 1\n        elif op == 'ADD':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a + b)\n            pc += 1\n        elif op == 'SUB':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a - b)\n            pc += 1\n        elif op == 'DIV':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            if b == 0:\n                return ('err', 'Division by zero')\n            res = int(a / b)\n            stack.append(res)\n            pc += 1\n        elif op == 'DUP':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            stack.append(stack[-1])\n            pc += 1\n        elif op == 'SWAP':\n            if len(stack) < 2:\n                return ('err', 'Stack underflow')\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n            pc += 1\n        elif op == 'JMP':\n            off = instr[1]\n            pc += off\n        elif op == 'JZ':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            cond = stack.pop()\n            off = instr[1]\n            if cond == 0:\n                pc += off\n            else:\n                pc += 1\n        elif op == 'HALT':\n            if len(stack) < 1:\n                return ('err', 'Stack underflow')\n            return ('ok', stack[-1])\n        else:\n            return ('err', f'Unknown opcode {op}')"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "python",
+      "pass_at_1": false,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 446,
+          "thought_tokens": 0,
+          "latency_s": 1.777,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": false,
+          "error_stage": "test",
+          "error_codes": [
+            "TEST"
+          ],
+          "feedback": "Test 'complex_valid' fehlgeschlagen: Erwartet ('ok', ['a', 'b,c', 'd\"e', '']), erhalten ('ok', ['a', 'b,c', 'd\"e'])",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == '':\n        return ('ok', [])\n\n    fields = []\n    n = len(line)\n    i = 0\n\n    while i < n:\n        if line[i] == '\"':\n            # Quoted field\n            i += 1  # skip opening quote\n            field_chars = []\n            closed = False\n            while i < n:\n                if line[i] == '\"':\n                    if i + 1 < n and line[i + 1] == '\"':\n                        field_chars.append('\"')\n                        i += 2\n                    else:\n                        closed = True\n                        i += 1\n                        break\n                else:\n                    field_chars.append(line[i])\n                    i += 1\n\n            if not closed:\n                return ('err', 'Unclosed quoted field')\n\n            # After closing quote, must be ',' or end of string\n            if i < n:\n                if line[i] == ',':\n                    i += 1  # consume comma\n                else:\n                    return ('err', 'Invalid character after closing quote')\n\n            fields.append(''.join(field_chars))\n\n        else:\n            # Unquoted field\n            field_chars = []\n            while i < n and line[i] != ',':\n                if line[i] == '\"':\n                    return ('err', 'Quote inside unquoted field')\n                field_chars.append(line[i])\n                i += 1\n\n            fields.append(''.join(field_chars))\n\n            if i < n and line[i] == ',':\n                i += 1  # consume comma\n                # If we ended with a comma and we are at the end of the line,\n                # we need to append an empty field representing the trailing comma.\n                if i == n:\n                    fields.append('')\n\n    return ('ok', fields)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 400,
+          "thought_tokens": 0,
+          "latency_s": 1.433,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == '':\n        return ('ok', [])\n\n    fields = []\n    n = len(line)\n    i = 0\n\n    while i < n:\n        if line[i] == '\"':\n            i += 1  # skip opening quote\n            field_chars = []\n            closed = False\n            while i < n:\n                if line[i] == '\"':\n                    if i + 1 < n and line[i + 1] == '\"':\n                        field_chars.append('\"')\n                        i += 2\n                    else:\n                        closed = True\n                        i += 1\n                        break\n                else:\n                    field_chars.append(line[i])\n                    i += 1\n\n            if not closed:\n                return ('err', 'Unclosed quoted field')\n\n            if i < n:\n                if line[i] == ',':\n                    i += 1  \n                else:\n                    return ('err', 'Invalid character after closing quote')\n\n            fields.append(''.join(field_chars))\n\n            if i == n and line[-1] == ',':\n                fields.append('')\n\n        else:\n            field_chars = []\n            while i < n and line[i] != ',':\n                if line[i] == '\"':\n                    return ('err', 'Quote inside unquoted field')\n                field_chars.append(line[i])\n                i += 1\n\n            fields.append(''.join(field_chars))\n\n            if i < n and line[i] == ',':\n                i += 1  \n                if i == n:\n                    fields.append('')\n\n    return ('ok', fields)"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1122,
+          "thought_tokens": 0,
+          "latency_s": 2.95,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "import re\n\ndef _is_valid_strict_part(part: str) -> bool:\n    if not part.isdigit():\n        return False\n    if len(part) > 1 and part[0] == '0':\n        return False\n    return True\n\ndef _parse_strict_version(v_str: str) -> tuple[int, int, int] | None:\n    parts = v_str.split('.')\n    if len(parts) != 3:\n        return None\n    for p in parts:\n        if not _is_valid_strict_part(p):\n            return None\n    return int(parts[0]), int(parts[1]), int(parts[2])\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    v_parsed = _parse_strict_version(version)\n    if v_parsed is None:\n        return ('err', \"Invalid version\")\n    \n    vm, vn, vp = v_parsed\n    \n    if not constraints:\n        return ('err', \"Empty constraints\")\n    \n    clauses = constraints.split(',')\n    \n    # We will accumulate a list of intervals or direct comparison checks.\n    # Actually, all constraints can be translated to a set of conditions on (vm, vn, vp).\n    # Operators: '>=', '<=', '>', '<', '=', '^', '~', or naked version (=).\n    \n    # Let's parse each clause\n    for clause in clauses:\n        if not clause:\n            return ('err', \"Empty clause\")\n            \n        op = None\n        v_part = \"\"\n        \n        if clause.startswith('>='):\n            op = '>='\n            v_part = clause[2:]\n        elif clause.startswith('<='):\n            op = '<='\n            v_part = clause[2:]\n        elif clause.startswith('>'):\n            op = '>'\n            v_part = clause[1:]\n        elif clause.startswith('<'):\n            op = '<'\n            v_part = clause[1:]\n        elif clause.startswith('='):\n            op = '='\n            v_part = clause[1:]\n        elif clause.startswith('^'):\n            op = '^'\n            v_part = clause[1:]\n        elif clause.startswith('~'):\n            op = '~'\n            v_part = clause[1:]\n        else:\n            op = '='\n            v_part = clause\n            \n        c_parsed = _parse_strict_version(v_part)\n        if c_parsed is None:\n            return ('err', \"Invalid constraint version\")\n            \n        cm, cn, cp = c_parsed\n        \n        if op == '=':\n            if not (vm == cm and vn == cn and vp == cp):\n                return ('ok', False)\n        elif op == '>=':\n            if not ((vm, vn, vp) >= (cm, cn, cp)):\n                return ('ok', False)\n        elif op == '<=':\n            if not ((vm, vn, vp) <= (cm, cn, cp)):\n                return ('ok', False)\n        elif op == '>':\n            if not ((vm, vn, vp) > (cm, cn, cp)):\n                return ('ok', False)\n        elif op == '<':\n            if not ((vm, vn, vp) < (cm, cn, cp)):\n                return ('ok', False)\n        elif op == '^':\n            # Caret-Semantik '^M.m.p':\n            # M>0 -> >=M.m.p und <(M+1).0.0\n            # M==0 und m>0 -> >=0.m.p und <0.(m+1).0\n            # M==0 und m==0 -> >=0.0.p und <0.0.(p+1)\n            if cm > 0:\n                lower = (cm, cn, cp)\n                upper = (cm + 1, 0, 0)\n            elif cn > 0:\n                lower = (0, cn, cp)\n                upper = (0, cn + 1, 0)\n            else:\n                lower = (0, 0, cp)\n                upper = (0, 0, cp + 1)\n                \n            if not (lower <= (vm, vn, vp) < upper):\n                return ('ok', False)\n                \n        elif op == '~':\n            # Tilde-Semantik '~M.m.p': >=M.m.p und <M.(m+1).0\n            lower = (cm, cn, cp)\n            upper = (cm, cn + 1, 0)\n            if not (lower <= (vm, vn, vp) < upper):\n                return ('ok', False)\n        else:\n            return ('err', \"Unknown operator\")\n            \n    return ('ok', True)"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1145,
+          "thought_tokens": 0,
+          "latency_s": 3.808,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def eval_expr(s: str) -> tuple[str, int | str]:\n    if not isinstance(s, str):\n        return ('err', 'Invalid input')\n    \n    # Remove all spaces first, but check for invalid spacing inside numbers.\n    # Actually, a safer way is to tokenize while ignoring spaces, but ensure\n    # digits are not separated by spaces.\n    # Let's clean the string and validate no spaces inside numbers.\n    \n    # Simple approach: parse manually with an index pointer.\n    n = len(s)\n    i = 0\n\n    def skip_whitespace():\n        nonlocal i\n        while i < n and s[i] == ' ':\n            i += 1\n\n    def parse_number():\n        nonlocal i\n        skip_whitespace()\n        if i >= n or not s[i].isdigit():\n            return None\n        \n        # Check if there is a space within the digits (e.g., '1 2')\n        # Wait, the rule says: Leerzeichen ' ' zwischen Tokens ignorieren (nicht innerhalb einer Zahl: '1 2' ist ein Fehler).\n        # Since we consume digits continuously, if someone writes \"1 2\", the first number is \"1\",\n        # then next token expected is an operator, but we find \"2\". That will naturally fail as an unexpected token.\n        # But what about \"1 2\"? Let's make sure we don't accidentally skip space inside digits.\n        start = i\n        while i < n and s[i].isdigit():\n            i += 1\n        \n        # If the character immediately following the digit sequence (before any whitespace) is part of something else...\n        # Wait, if we have \"1 2\", '1' is parsed, then next non-space is '2'. That's not an operator, so it will fail.\n        # What about \"1 0\"? Adjacent digits without spaces form \"10\".\n        # What about \"1  2\"? First is 1, then spaces, then '2'. '2' is not an operator. Fails. Correct.\n        return int(s[start:i])\n\n    def parse_primary():\n        nonlocal i\n        skip_whitespace()\n        if i >= n:\n            return None, \"Unexpected end of expression\"\n        \n        if s[i] == '(':\n            i += 1\n            res, err = parse_expr()\n            if err:\n                return None, err\n            skip_whitespace()\n            if i >= n or s[i] != ')':\n                return None, \"Missing closing parenthesis\"\n            i += 1\n            return res, None\n        \n        num = parse_number()\n        if num is not None:\n            return num, None\n        \n        return None, \"Expected number or parenthesis\"\n\n    def parse_unary():\n        nonlocal i\n        skip_whitespace()\n        if i < n and s[i] == '-':\n            i += 1\n            val, err = parse_unary()\n            if err:\n                return None, err\n            return -val, None\n        if i < n and s[i] == '+':\n            return None, \"Unary plus not allowed\"\n        return parse_primary()\n\n    def parse_term():\n        nonlocal i\n        val, err = parse_unary()\n        if err:\n            return None, err\n        \n        while True:\n            skip_whitespace()\n            if i >= n:\n                break\n            op = s[i]\n            if op not in ('*', '/'):\n                break\n            i += 1\n            \n            right, err = parse_unary()\n            if err:\n                return None, err\n            \n            if op == '*':\n                val = val * right\n            else:\n                if right == 0:\n                    return None, \"Division by zero\"\n                # division rounding towards zero\n                res = val / right\n                if res < 0:\n                    val = -((-val) // right)\n                else:\n                    val = val // right\n        return val, None\n\n    def parse_expr():\n        nonlocal i\n        val, err = parse_term()\n        if err:\n            return None, err\n        \n        while True:\n            skip_whitespace()\n            if i >= n:\n                break\n            op = s[i]\n            if op not in ('+', '-'):\n                break\n            i += 1\n            \n            right, err = parse_term()\n            if err:\n                return None, err\n            \n            if op == '+':\n                val = val + right\n            else:\n                val = val - right\n        return val, None\n\n    if not s or not s.strip():\n        return ('err', 'Empty expression')\n\n    val, err = parse_expr()\n    if err:\n        return ('err', err)\n    \n    skip_whitespace()\n    if i < n:\n        return ('err', 'Extra tokens at the end')\n    \n    return ('ok', val)"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 679,
+          "thought_tokens": 0,
+          "latency_s": 2.238,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def dag_longest_path(n: int, edges: list[tuple[int, int, int]], start: int, goal: int) -> tuple[str, int | None | str]:\n    if n <= 0:\n        return ('err', 'Invalid n')\n    if not (0 <= start < n) or not (0 <= goal < n):\n        return ('err', 'Start or goal out of bounds')\n    \n    adj = [[] for _ in range(n)]\n    in_degree = [0] * n\n    \n    for u, v, w in edges:\n        if not (0 <= u < n) or not (0 <= v < n):\n            return ('err', 'Edge node out of bounds')\n        adj[u].append((v, w))\n        in_degree[v] += 1\n        \n    queue = [i for i in range(n) if in_degree[i] == 0]\n    topo_order = []\n    \n    while queue:\n        u = queue.pop(0)\n        topo_order.append(u)\n        for v, w in adj[u]:\n            in_degree[v] -= 1\n            if in_degree[v] == 0:\n                queue.append(v)\n                \n    if len(topo_order) != n:\n        return ('err', 'Graph contains a cycle')\n        \n    dist = [-float('inf')] * n\n    dist[start] = 0\n    \n    reachable_from_start = [False] * n\n    reachable_from_start[start] = True\n    \n    for u in topo_order:\n        if dist[u] != -float('inf'):\n            for v, w in adj[u]:\n                if dist[u] + w > dist[v]:\n                    dist[v] = dist[u] + w\n                    \n    if dist[goal] == -float('inf') and start != goal:\n        # Check if goal is actually reachable at all, or if start can reach goal\n        # Since weights can be negative, dist initialized to -inf is correct.\n        # But wait, what if start cannot reach goal? dist[goal] remains -inf.\n        # What if start == goal? dist[start] = 0, which is correct.\n        pass\n\n    # To be precise, if start can't reach goal, return None.\n    # Let's do a simple reachability check from start to goal.\n    visited = [False] * n\n    q = [start]\n    visited[start] = True\n    while q:\n        curr = q.pop(0)\n        if curr == goal:\n            break\n        for nxt, _ in adj[curr]:\n            if not visited[nxt]:\n                visited[nxt] = True\n                q.append(nxt)\n                \n    if not visited[goal]:\n        return ('ok', None)\n        \n    return ('ok', dist[goal])"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 281,
+          "thought_tokens": 0,
+          "latency_s": 1.249,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import OrderedDict\n\ndef lru_sim(cap: int, ops: list) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return ('err', 'Capacity must be greater than 0')\n    \n    cache = OrderedDict()\n    get_results = []\n    \n    for op in ops:\n        op_type = op[0]\n        if op_type == 'GET':\n            k = op[1]\n            if k in cache:\n                cache.move_to_end(k)\n                get_results.append(cache[k])\n            else:\n                get_results.append(None)\n        elif op_type == 'PUT':\n            k, v = op[1], op[2]\n            if k in cache:\n                cache[k] = v\n                cache.move_to_end(k)\n            else:\n                if len(cache) >= cap:\n                    cache.popitem(last=False)\n                cache[k] = v\n        elif op_type == 'DEL':\n            k = op[1]\n            if k in cache:\n                del cache[k]\n                \n    return ('ok', get_results)"
+        }
+      ]
+    },
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 848,
+          "thought_tokens": 0,
+          "latency_s": 2.417,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[20:20] Erwartet LBRACE, gefunden IDENT('with')",
+          "code": "E t0 { 0:(i) 1:() 2:() 3:() 4:() 5:() 6:(i) 7:(i) 8:() }\n\nfn f0(a0: [t0]) -> res<i, s> {\n    stack: [i] = []\n    pc: i = 0\n    steps: i = 0\n    prog_len: i = len(a0)\n\n    while steps < 50 {\n        if pc < 0 {\n            ret err(\"PC out of bounds\")\n        }\n        if pc >= prog_len {\n            ret err(\"PC out of bounds\")\n        }\n\n        steps = steps + 1\n        inst: t0 = a0[pc]\n\n        match inst with {\n            0(val) => {\n                stack = push(stack, val)\n                pc = pc + 1\n            }\n            1 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = last(stack)?\n                stack = pop(stack)\n                a_val: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, a_val + b_val)\n                pc = pc + 1\n            }\n            2 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = last(stack)?\n                stack = pop(stack)\n                a_val: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, a_val - b_val)\n                pc = pc + 1\n            }\n            3 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = last(stack)?\n                stack = pop(stack)\n                if b_val == 0 {\n                    ret err(\"Division by zero\")\n                }\n                a_val: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, a_val / b_val)\n                pc = pc + 1\n            }\n            4 => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                top_val: i = last(stack)?\n                stack = push(stack, top_val)\n                pc = pc + 1\n            }\n            5 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                top1: i = last(stack)?\n                stack = pop(stack)\n                top2: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, top1)\n                stack = push(stack, top2)\n                pc = pc + 1\n            }\n            6(off) => {\n                pc = pc + off\n            }\n            7(off) => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                cond: i = last(stack)?\n                stack = pop(stack)\n                if cond == 0 {\n                    pc = pc + off\n                } else {\n                    pc = pc + 1\n                }\n            }\n            8 => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                res_val: i = last(stack)?\n                ret ok(res_val)\n            }\n        }\n    }\n\n    ret err(\"Max steps exceeded\")\n}"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 847,
+          "thought_tokens": 0,
+          "latency_s": 3.057,
+          "parse_ok": true,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "verify",
+          "error_codes": [
+            "V201",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309",
+            "V309"
+          ],
+          "feedback": "[18:9] V201: Zuweisung an 'inst': erwartet 't0', gefunden 'opt<t0>'\n[29:39] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[31:39] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[40:39] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[42:39] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[51:39] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[56:39] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[65:41] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[73:38] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[75:38] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[88:38] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'\n[100:41] V309: '?' auf 'opt<i>' erfordert Rückgabetyp opt<...>, gefunden 'res<i s>'",
+          "code": "E t0 { 0:(i) 1:() 2:() 3:() 4:() 5:() 6:(i) 7:(i) 8:() }\n\nfn f0(a0: [t0]) -> res<i, s> {\n    stack: [i] = []\n    pc: i = 0\n    steps: i = 0\n    prog_len: i = len(a0)\n\n    while steps < 50 {\n        if pc < 0 {\n            ret err(\"PC out of bounds\")\n        }\n        if pc >= prog_len {\n            ret err(\"PC out of bounds\")\n        }\n\n        steps = steps + 1\n        inst: t0 = a0[pc]\n\n        match inst {\n            0(val) => {\n                stack = push(stack, val)\n                pc = pc + 1\n            }\n            1 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = last(stack)?\n                stack = pop(stack)\n                a_val: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, a_val + b_val)\n                pc = pc + 1\n            }\n            2 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = last(stack)?\n                stack = pop(stack)\n                a_val: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, a_val - b_val)\n                pc = pc + 1\n            }\n            3 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = last(stack)?\n                stack = pop(stack)\n                if b_val == 0 {\n                    ret err(\"Division by zero\")\n                }\n                a_val: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, a_val / b_val)\n                pc = pc + 1\n            }\n            4 => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                top_val: i = last(stack)?\n                stack = push(stack, top_val)\n                pc = pc + 1\n            }\n            5 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                top1: i = last(stack)?\n                stack = pop(stack)\n                top2: i = last(stack)?\n                stack = pop(stack)\n                stack = push(stack, top1)\n                stack = push(stack, top2)\n                pc = pc + 1\n            }\n            6(off) => {\n                pc = pc + off\n            }\n            7(off) => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                cond: i = last(stack)?\n                stack = pop(stack)\n                if cond == 0 {\n                    pc = pc + off\n                } else {\n                    pc = pc + 1\n                }\n            }\n            8 => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                res_val: i = last(stack)?\n                ret ok(res_val)\n            }\n        }\n    }\n\n    ret err(\"Max steps exceeded\")\n}"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 1104,
+          "thought_tokens": 0,
+          "latency_s": 4.507,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[30:28] Unerwartetes Schlüsselwort 'match' im Ausdruck",
+          "code": "E t0 { 0:(i) 1:() 2:() 3:() 4:() 5:() 6:(i) 7:(i) 8:() }\n\nfn f0(a0: [t0]) -> res<i, s> {\n    stack: [i] = []\n    pc: i = 0\n    steps: i = 0\n    prog_len: i = len(a0)\n\n    while steps < 50 {\n        if pc < 0 {\n            ret err(\"PC out of bounds\")\n        }\n        if pc >= prog_len {\n            ret err(\"PC out of bounds\")\n        }\n\n        steps = steps + 1\n        inst_opt: opt<t0> = a0[pc]\n        inst: t0 = inst_opt ?? t0.1()\n\n        match inst {\n            0(val) => {\n                stack = push(stack, val)\n                pc = pc + 1\n            }\n            1 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                a_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                stack = push(stack, a_val + b_val)\n                pc = pc + 1\n            }\n            2 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                a_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                stack = push(stack, a_val - b_val)\n                pc = pc + 1\n            }\n            3 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                b_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                if b_val == 0 {\n                    ret err(\"Division by zero\")\n                }\n                a_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                stack = push(stack, a_val / b_val)\n                pc = pc + 1\n            }\n            4 => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                top_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = push(stack, top_val)\n                pc = pc + 1\n            }\n            5 => {\n                if len(stack) < 2 {\n                    ret err(\"Stack underflow\")\n                }\n                top1: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                top2: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                stack = push(stack, top1)\n                stack = push(stack, top2)\n                pc = pc + 1\n            }\n            6(off) => {\n                pc = pc + off\n            }\n            7(off) => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                cond: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                stack = pop(stack)\n                if cond == 0 {\n                    pc = pc + off\n                } else {\n                    pc = pc + 1\n                }\n            }\n            8 => {\n                if len(stack) < 1 {\n                    ret err(\"Stack underflow\")\n                }\n                res_val: i = match last(stack) {\n                    some(v) => v,\n                    none => 0\n                }\n                ret ok(res_val)\n            }\n            9 => {\n                ret err(\"Unknown instruction\")\n            }\n        }\n    }\n\n    ret err(\"Max steps exceeded\")\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 657,
+          "thought_tokens": 0,
+          "latency_s": 1.739,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "E t0 { 0:([s]), 1:(s) }\n\nfn f0(a0: s) -> res<[s], s> {\n    if a0 == \"\" {\n        ret ok([])\n    }\n    n: i = len(a0)\n    i_var: i = 0\n    fields: [s] = []\n    while i_var < n {\n        c: s = a0[i_var..i_var+1]\n        if c == \"\\\"\" {\n            i_var = i_var + 1\n            f_val: s = \"\"\n            closed: b = false\n            while i_var < n {\n                curr: s = a0[i_var..i_var+1]\n                if curr == \"\\\"\" {\n                    if i_var + 1 < n {\n                        nxt: s = a0[i_var+1..i_var+2]\n                        if nxt == \"\\\"\" {\n                            f_val = f_val + \"\\\"\"\n                            i_var = i_var + 2\n                        } else {\n                            closed = true\n                            i_var = i_var + 1\n                            break\n                        }\n                    } else {\n                        closed = true\n                        i_var = i_var + 1\n                        break\n                    }\n                } else {\n                    f_val = f_val + curr\n                    i_var = i_var + 1\n                }\n            }\n            if !closed {\n                ret err(\"Unclosed quote\")\n            }\n            if i_var < n {\n                nxt_c: s = a0[i_var..i_var+1]\n                if nxt_c != \",\" {\n                    ret err(\"Invalid character after quoted field\")\n                }\n                i_var = i_var + 1\n                fields = push(fields, f_val)\n                if i_var == n {\n                    fields = push(fields, \"\")\n                }\n            } else {\n                fields = push(fields, f_val)\n            }\n        } else {\n            f_val = \"\"\n            while i_var < n {\n                curr = a0[i_var..i_var+1]\n                if curr == \"\\\"\" {\n                    ret err(\"Quote inside unquoted field\")\n                }\n                if curr == \",\" {\n                    break\n                }\n                f_val = f_val + curr\n                i_var = i_var + 1\n            }\n            if i_var < n {\n                i_var = i_var + 1\n                fields = push(fields, f_val)\n                if i_var == n {\n                    fields = push(fields, \"\")\n                }\n            } else {\n                fields = push(fields, f_val)\n            }\n        }\n    }\n    ret ok(fields)\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1324,
+          "thought_tokens": 0,
+          "latency_s": 3.323,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Token auf Top-Level: IDENT('i')",
+          "code": "i t0 { i, i, i }\nE t1 { 0:(b), 1:(s) }\n\nfn f1(a0:s) -> res<t0, s> {\n  parts: [s] = split(a0, \".\")\n  if len(parts) != 3 {\n    ret err(\"invalid semver parts length\")\n  }\n  p0: s = parts[0]\n  p1: s = parts[1]\n  p2: s = parts[2]\n\n  fn f2(s0:s) -> res<i, s> {\n    if len(s0) == 0 {\n      ret err(\"empty segment\")\n    }\n    if starts_with(s0, \"-\") {\n      ret err(\"no sign allowed\")\n    }\n    if s0 == \"00\" {\n      ret err(\"leading zero\")\n    }\n    if starts_with(s0, \"0\") && len(s0) > 1 {\n      ret err(\"leading zero\")\n    }\n    for c in s0 {\n      if !is_digit(c) {\n        ret err(\"non-digit\")\n      }\n    }\n    ret parse_i(s0)\n  }\n\n  M: i = f2(p0)?\n  m: i = f2(p1)?\n  p: i = f2(p2)?\n  ret ok(t0(M, m, p))\n}\n\nfn f3(a0:t0, a1:t0) -> i {\n  v1: t0 = a0\n  v2: t0 = a1\n  if v1.0 < v2.0 { ret -1 }\n  if v1.0 > v2.0 { ret 1 }\n  if v1.1 < v2.1 { ret -1 }\n  if v1.1 > v2.1 { ret 1 }\n  if v1.2 < v2.2 { ret -1 }\n  if v1.2 > v2.2 { ret 1 }\n  ret 0\n}\n\nfn f4(a0:t0, a1:s) -> res<b, s> {\n  op: s = \"=\"\n  cv_s: s = a1\n  if starts_with(a1, \">=\") {\n    op = \">=\"\n    cv_s = a1[2..len(a1)]\n  } else if starts_with(a1, \"<=\") {\n    op = \"<=\"\n    cv_s = a1[2..len(a1)]\n  } else if starts_with(a1, \">\") {\n    op = \">\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"<\") {\n    op = \"<\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"=\") {\n    op = \"=\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"^\") {\n    op = \"^\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"~\") {\n    op = \"~\"\n    cv_s = a1[1..len(a1)]\n  }\n\n  cv: t0 = f1(cv_s)?\n  cmp_res: i = f3(a0, cv)\n\n  if op == \"=\" {\n    ret ok(cmp_res == 0)\n  }\n  if op == \">=\" {\n    ret ok(cmp_res >= 0)\n  }\n  if op == \"<=\" {\n    ret ok(cmp_res <= 0)\n  }\n  if op == \">\" {\n    ret ok(cmp_res > 0)\n  }\n  if op == \"<\" {\n    ret ok(cmp_res < 0)\n  }\n  if op == \"^\" {\n    upper: t0 = t0(0, 0, 0)\n    if cv.0 > 0 {\n      upper = t0(cv.0 + 1, 0, 0)\n    } else if cv.1 > 0 {\n      upper = t0(0, cv.1 + 1, 0)\n    } else {\n      upper = t0(0, 0, cv.2 + 1)\n    }\n    ge: b = cmp_res >= 0\n    lt: b = f3(a0, upper) < 0\n    ret ok(ge && lt)\n  }\n  if op == \"~\" {\n    upper2: t0 = t0(cv.0, cv.1 + 1, 0)\n    ge2: b = cmp_res >= 0\n    lt2: b = f3(a0, upper2) < 0\n    ret ok(ge2 && lt2)\n  }\n  ret err(\"unknown op\")\n}\n\nfn f0(a0:s, a1:s) -> res<b, s> {\n  version: t0 = f1(a0)?\n  if len(a1) == 0 {\n    ret err(\"empty constraints\")\n  }\n  clauses: [s] = split(a1, \",\")\n  for clause in clauses {\n    if len(clause) == 0 {\n      ret err(\"empty clause\")\n    }\n    ok_clause: b = f4(version, clause)?\n    if !ok_clause {\n      ret ok(false)\n    }\n  }\n  ret ok(true)\n}"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 1325,
+          "thought_tokens": 0,
+          "latency_s": 3.055,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Token auf Top-Level: IDENT('t0')",
+          "code": "t0 t0 { i, i, i }\nE t1 { 0:(b), 1:(s) }\n\nfn f1(a0:s) -> res<t0, s> {\n  parts: [s] = split(a0, \".\")\n  if len(parts) != 3 {\n    ret err(\"invalid semver parts length\")\n  }\n  p0: s = parts[0]\n  p1: s = parts[1]\n  p2: s = parts[2]\n\n  fn f2(s0:s) -> res<i, s> {\n    if len(s0) == 0 {\n      ret err(\"empty segment\")\n    }\n    if starts_with(s0, \"-\") {\n      ret err(\"no sign allowed\")\n    }\n    if s0 == \"00\" {\n      ret err(\"leading zero\")\n    }\n    if starts_with(s0, \"0\") && len(s0) > 1 {\n      ret err(\"leading zero\")\n    }\n    for c in s0 {\n      if !is_digit(c) {\n        ret err(\"non-digit\")\n      }\n    }\n    ret parse_i(s0)\n  }\n\n  M: i = f2(p0)?\n  m: i = f2(p1)?\n  p: i = f2(p2)?\n  ret ok(t0(M, m, p))\n}\n\nfn f3(a0:t0, a1:t0) -> i {\n  v1: t0 = a0\n  v2: t0 = a1\n  if v1.0 < v2.0 { ret -1 }\n  if v1.0 > v2.0 { ret 1 }\n  if v1.1 < v2.1 { ret -1 }\n  if v1.1 > v2.1 { ret 1 }\n  if v1.2 < v2.2 { ret -1 }\n  if v1.2 > v2.2 { ret 1 }\n  ret 0\n}\n\nfn f4(a0:t0, a1:s) -> res<b, s> {\n  op: s = \"=\"\n  cv_s: s = a1\n  if starts_with(a1, \">=\") {\n    op = \">=\"\n    cv_s = a1[2..len(a1)]\n  } else if starts_with(a1, \"<=\") {\n    op = \"<=\"\n    cv_s = a1[2..len(a1)]\n  } else if starts_with(a1, \">\") {\n    op = \">\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"<\") {\n    op = \"<\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"=\") {\n    op = \"=\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"^\") {\n    op = \"^\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"~\") {\n    op = \"~\"\n    cv_s = a1[1..len(a1)]\n  }\n\n  cv: t0 = f1(cv_s)?\n  cmp_res: i = f3(a0, cv)\n\n  if op == \"=\" {\n    ret ok(cmp_res == 0)\n  }\n  if op == \">=\" {\n    ret ok(cmp_res >= 0)\n  }\n  if op == \"<=\" {\n    ret ok(cmp_res <= 0)\n  }\n  if op == \">\" {\n    ret ok(cmp_res > 0)\n  }\n  if op == \"<\" {\n    ret ok(cmp_res < 0)\n  }\n  if op == \"^\" {\n    upper: t0 = t0(0, 0, 0)\n    if cv.0 > 0 {\n      upper = t0(cv.0 + 1, 0, 0)\n    } else if cv.1 > 0 {\n      upper = t0(0, cv.1 + 1, 0)\n    } else {\n      upper = t0(0, 0, cv.2 + 1)\n    }\n    ge: b = cmp_res >= 0\n    lt: b = f3(a0, upper) < 0\n    ret ok(ge && lt)\n  }\n  if op == \"~\" {\n    upper2: t0 = t0(cv.0, cv.1 + 1, 0)\n    ge2: b = cmp_res >= 0\n    lt2: b = f3(a0, upper2) < 0\n    ret ok(ge2 && lt2)\n  }\n  ret err(\"unknown op\")\n}\n\nfn f0(a0:s, a1:s) -> res<b, s> {\n  version: t0 = f1(a0)?\n  if len(a1) == 0 {\n    ret err(\"empty constraints\")\n  }\n  clauses: [s] = split(a1, \",\")\n  for clause in clauses {\n    if len(clause) == 0 {\n      ret err(\"empty clause\")\n    }\n    ok_clause: b = f4(version, clause)?\n    if !ok_clause {\n      ret ok(false)\n    }\n  }\n  ret ok(true)\n}"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 1325,
+          "thought_tokens": 0,
+          "latency_s": 3.264,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Unerwartetes Token auf Top-Level: LBRACKET('[')",
+          "code": "[i, i, i] t0 { }\nE t1 { 0:(b), 1:(s) }\n\nfn f1(a0:s) -> res<t0, s> {\n  parts: [s] = split(a0, \".\")\n  if len(parts) != 3 {\n    ret err(\"invalid semver parts length\")\n  }\n  p0: s = parts[0]\n  p1: s = parts[1]\n  p2: s = parts[2]\n\n  fn f2(s0:s) -> res<i, s> {\n    if len(s0) == 0 {\n      ret err(\"empty segment\")\n    }\n    if starts_with(s0, \"-\") {\n      ret err(\"no sign allowed\")\n    }\n    if s0 == \"00\" {\n      ret err(\"leading zero\")\n    }\n    if starts_with(s0, \"0\") && len(s0) > 1 {\n      ret err(\"leading zero\")\n    }\n    for c in s0 {\n      if !is_digit(c) {\n        ret err(\"non-digit\")\n      }\n    }\n    ret parse_i(s0)\n  }\n\n  M: i = f2(p0)?\n  m: i = f2(p1)?\n  p: i = f2(p2)?\n  ret ok(t0(M, m, p))\n}\n\nfn f3(a0:t0, a1:t0) -> i {\n  v1: t0 = a0\n  v2: t0 = a1\n  if v1.0 < v2.0 { ret -1 }\n  if v1.0 > v2.0 { ret 1 }\n  if v1.1 < v2.1 { ret -1 }\n  if v1.1 > v2.1 { ret 1 }\n  if v1.2 < v2.2 { ret -1 }\n  if v1.2 > v2.2 { ret 1 }\n  ret 0\n}\n\nfn f4(a0:t0, a1:s) -> res<b, s> {\n  op: s = \"=\"\n  cv_s: s = a1\n  if starts_with(a1, \">=\") {\n    op = \">=\"\n    cv_s = a1[2..len(a1)]\n  } else if starts_with(a1, \"<=\") {\n    op = \"<=\"\n    cv_s = a1[2..len(a1)]\n  } else if starts_with(a1, \">\") {\n    op = \">\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"<\") {\n    op = \"<\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"=\") {\n    op = \"=\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"^\") {\n    op = \"^\"\n    cv_s = a1[1..len(a1)]\n  } else if starts_with(a1, \"~\") {\n    op = \"~\"\n    cv_s = a1[1..len(a1)]\n  }\n\n  cv: t0 = f1(cv_s)?\n  cmp_res: i = f3(a0, cv)\n\n  if op == \"=\" {\n    ret ok(cmp_res == 0)\n  }\n  if op == \">=\" {\n    ret ok(cmp_res >= 0)\n  }\n  if op == \"<=\" {\n    ret ok(cmp_res <= 0)\n  }\n  if op == \">\" {\n    ret ok(cmp_res > 0)\n  }\n  if op == \"<\" {\n    ret ok(cmp_res < 0)\n  }\n  if op == \"^\" {\n    upper: t0 = t0(0, 0, 0)\n    if cv.0 > 0 {\n      upper = t0(cv.0 + 1, 0, 0)\n    } else if cv.1 > 0 {\n      upper = t0(0, cv.1 + 1, 0)\n    } else {\n      upper = t0(0, 0, cv.2 + 1)\n    }\n    ge: b = cmp_res >= 0\n    lt: b = f3(a0, upper) < 0\n    ret ok(ge && lt)\n  }\n  if op == \"~\" {\n    upper2: t0 = t0(cv.0, cv.1 + 1, 0)\n    ge2: b = cmp_res >= 0\n    lt2: b = f3(a0, upper2) < 0\n    ret ok(ge2 && lt2)\n  }\n  ret err(\"unknown op\")\n}\n\nfn f0(a0:s, a1:s) -> res<b, s> {\n  version: t0 = f1(a0)?\n  if len(a1) == 0 {\n    ret err(\"empty constraints\")\n  }\n  clauses: [s] = split(a1, \",\")\n  for clause in clauses {\n    if len(clause) == 0 {\n      ret err(\"empty clause\")\n    }\n    ok_clause: b = f4(version, clause)?\n    if !ok_clause {\n      ret ok(false)\n    }\n  }\n  ret ok(true)\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1953,
+          "thought_tokens": 0,
+          "latency_s": 4.497,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[5:15] Unerwartetes Zeichen bei ';'",
+          "code": "res<i, s> t0 { 0:(i), 1:(s) }\n[s] t1 { s }\n[i] t2 { i }\nfn f0(a0:s) -> res<i, s> {\n  t3: [s] = [];\n  t4: i = 0;\n  t5: i = len(a0);\n  while t4 < t5 {\n    t6: s = a0[t4..t4+1];\n    if t6 == \" \" {\n      t4 = t4 + 1;\n    } else {\n      t3 = push(t3, t6);\n      t4 = t4 + 1;\n    }\n  };\n  t7: i = 0;\n  t8: res<i, s> = f1(t3, t7);\n  match t8 {\n    ok(t9) => {\n      t10: i = t9.0;\n      t11: i = t9.1;\n      t12: i = len(t3);\n      if t11 < t12 {\n        ret t0.1(\"unexpected trailing tokens\");\n      } else {\n        ret t0.0(t10);\n      }\n    },\n    err(t13) => {\n      ret t0.1(t13);\n    }\n  }\n}\nfn f1(a0:[s], a1:i) -> res<t2, s> {\n  t2 = res<t2, s>;\n  t3: res<t2, s> = f2(a0, a1);\n  match t3 {\n    ok(t4) => {\n      t5: i = t4.0;\n      t6: i = t4.1;\n      t7: i = len(a0);\n      while t6 < t7 {\n        t8: s = a0[t6];\n        if t8 == \"+\" {\n          t6 = t6 + 1;\n          t9: res<t2, s> = f2(a0, t6);\n          match t9 {\n            ok(t10) => {\n              t5 = t5 + t10.0;\n              t6 = t10.1;\n            },\n            err(t11) => {\n              ret t0.1(t11);\n            }\n          }\n        } else if t8 == \"-\" {\n          t6 = t6 + 1;\n          t12: res<t2, s> = f2(a0, t6);\n          match t12 {\n            ok(t13) => {\n              t5 = t5 - t13.0;\n              t6 = t13.1;\n            },\n            err(t14) => {\n              ret t0.1(t14);\n            }\n          }\n        } else {\n          break;\n        }\n      };\n      ret t0.0([t5, t6]);\n    },\n    err(t15) => {\n      ret t0.1(t15);\n    }\n  }\n}\nfn f2(a0:[s], a1:i) -> res<t2, s> {\n  t2 = res<t2, s>;\n  t3: res<t2, s> = f3(a0, a1);\n  match t3 {\n    ok(t4) => {\n      t5: i = t4.0;\n      t6: i = t4.1;\n      t7: i = len(a0);\n      while t6 < t7 {\n        t8: s = a0[t6];\n        if t8 == \"*\" {\n          t6 = t6 + 1;\n          t9: res<t2, s> = f3(a0, t6);\n          match t9 {\n            ok(t10) => {\n              t5 = t5 * t10.0;\n              t6 = t10.1;\n            },\n            err(t11) => {\n              ret t0.1(t11);\n            }\n          }\n        } else if t8 == \"/\" {\n          t6 = t6 + 1;\n          t12: res<t2, s> = f3(a0, t6);\n          match t12 {\n            ok(t13) => {\n              t14: i = t13.0;\n              if t14 == 0 {\n                ret t0.1(\"division by zero\");\n              } else {\n                t5 = t5 / t14;\n                t6 = t13.1;\n              }\n            },\n            err(t15) => {\n              ret t0.1(t15);\n            }\n          }\n        } else {\n          break;\n        }\n      };\n      ret t0.0([t5, t6]);\n    },\n    err(t16) => {\n      ret t0.1(t16);\n    }\n  }\n}\nfn f3(a0:[s], a1:i) -> res<t2, s> {\n  t2 = res<t2, s>;\n  t3: i = len(a0);\n  if a1 >= t3 {\n    ret t0.1(\"unexpected end of input\");\n  } else {\n    t4: s = a0[a1];\n    if t4 == \"-\" {\n      t5: res<t2, s> = f3(a0, a1 + 1);\n      match t5 {\n        ok(t6) => {\n          ret t0.0([-t6.0, t6.1]);\n        },\n        err(t7) => {\n          ret t0.1(t7);\n        }\n      }\n    } else {\n      ret f4(a0, a1);\n    }\n  }\n}\nfn f4(a0:[s], a1:i) -> res<t2, s> {\n  t2 = res<t2, s>;\n  t3: i = len(a0);\n  if a1 >= t3 {\n    ret t0.1(\"unexpected end of input\");\n  } else {\n    t4: s = a0[a1];\n    if t4 == \"(\" {\n      t5: res<t2, s> = f1(a0, a1 + 1);\n      match t5 {\n        ok(t6) => {\n          t7: i = t6.1;\n          t8: i = len(a0);\n          if t7 >= t8 {\n            ret t0.1(\"unmatched open parenthesis\");\n          } else {\n            t9: s = a0[t7];\n            if t9 == \")\" {\n              ret t0.0([t6.0, t7 + 1]);\n            } else {\n              ret t0.1(\"expected closing parenthesis\");\n            }\n          }\n        },\n        err(t10) => {\n          ret t0.1(t10);\n        }\n      }\n    } else {\n      t11: s = \"\";\n      t12: i = a1;\n      t13: i = len(a0);\n      while t12 < t13 {\n        t14: s = a0[t12];\n        if is_digit(t14) {\n          t11 = t11 + t14;\n          t12 = t12 + 1;\n        } else {\n          break;\n        }\n      };\n      if len(t11) == 0 {\n        ret t0.1(\"expected number or parenthesis\");\n      } else {\n        t15: res<i, s> = parse_i(t11);\n        match t15 {\n          ok(t16) => {\n            ret t0.0([t16, t12]);\n          },\n          err(t17) => {\n            ret t0.1(\"invalid number\");\n          }\n        }\n      }\n    }\n  }\n}"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 1904,
+          "thought_tokens": 0,
+          "latency_s": 4.096,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[5:15] Unerwartetes Zeichen bei ';'",
+          "code": "res<i, s> t0 { 0:(i), 1:(s) }\n[s] t1 { s }\n[i] t2 { i }\nfn f0(a0:s) -> res<i, s> {\n  t3: [s] = [];\n  t4: i = 0;\n  t5: i = len(a0);\n  while t4 < t5 {\n    t6: s = a0[t4..t4+1];\n    if t6 == \" \" {\n      t4 = t4 + 1;\n    } else {\n      t3 = push(t3, t6);\n      t4 = t4 + 1;\n    }\n  };\n  t7: i = 0;\n  t8: res<i, s> = f1(t3, t7);\n  match t8 {\n    ok(t9) => {\n      t10: i = t9.0;\n      t11: i = t9.1;\n      t12: i = len(t3);\n      if t11 < t12 {\n        ret t0.1(\"unexpected trailing tokens\");\n      } else {\n        ret t0.0(t10);\n      }\n    },\n    err(t13) => {\n      ret t0.1(t13);\n    }\n  }\n}\nfn f1(a0:[s], a1:i) -> res<t2, s> {\n  t3: res<t2, s> = f2(a0, a1);\n  match t3 {\n    ok(t4) => {\n      t5: i = t4.0;\n      t6: i = t4.1;\n      t7: i = len(a0);\n      while t6 < t7 {\n        t8: s = a0[t6];\n        if t8 == \"+\" {\n          t6 = t6 + 1;\n          t9: res<t2, s> = f2(a0, t6);\n          match t9 {\n            ok(t10) => {\n              t5 = t5 + t10.0;\n              t6 = t10.1;\n            },\n            err(t11) => {\n              ret t0.1(t11);\n            }\n          }\n        } else if t8 == \"-\" {\n          t6 = t6 + 1;\n          t12: res<t2, s> = f2(a0, t6);\n          match t12 {\n            ok(t13) => {\n              t5 = t5 - t13.0;\n              t6 = t13.1;\n            },\n            err(t14) => {\n              ret t0.1(t14);\n            }\n          }\n        } else {\n          break;\n        }\n      };\n      ret t0.0([t5, t6]);\n    },\n    err(t15) => {\n      ret t0.1(t15);\n    }\n  }\n}\nfn f2(a0:[s], a1:i) -> res<t2, s> {\n  t3: res<t2, s> = f3(a0, a1);\n  match t3 {\n    ok(t4) => {\n      t5: i = t4.0;\n      t6: i = t4.1;\n      t7: i = len(a0);\n      while t6 < t7 {\n        t8: s = a0[t6];\n        if t8 == \"*\" {\n          t6 = t6 + 1;\n          t9: res<t2, s> = f3(a0, t6);\n          match t9 {\n            ok(t10) => {\n              t5 = t5 * t10.0;\n              t6 = t10.1;\n            },\n            err(t11) => {\n              ret t0.1(t11);\n            }\n          }\n        } else if t8 == \"/\" {\n          t6 = t6 + 1;\n          t12: res<t2, s> = f3(a0, t6);\n          match t12 {\n            ok(t13) => {\n              t14: i = t13.0;\n              if t14 == 0 {\n                ret t0.1(\"division by zero\");\n              } else {\n                t5 = t5 / t14;\n                t6 = t13.1;\n              }\n            },\n            err(t15) => {\n              ret t0.1(t15);\n            }\n          }\n        } else {\n          break;\n        }\n      };\n      ret t0.0([t5, t6]);\n    },\n    err(t16) => {\n      ret t0.1(t16);\n    }\n  }\n}\nfn f3(a0:[s], a1:i) -> res<t2, s> {\n  t3: i = len(a0);\n  if a1 >= t3 {\n    ret t0.1(\"unexpected end of input\");\n  } else {\n    t4: s = a0[a1];\n    if t4 == \"-\" {\n      t5: res<t2, s> = f3(a0, a1 + 1);\n      match t5 {\n        ok(t6) => {\n          ret t0.0([-t6.0, t6.1]);\n        },\n        err(t7) => {\n          ret t0.1(t7);\n        }\n      }\n    } else {\n      ret f4(a0, a1);\n    }\n  }\n}\nfn f4(a0:[s], a1:i) -> res<t2, s> {\n  t3: i = len(a0);\n  if a1 >= t3 {\n    ret t0.1(\"unexpected end of input\");\n  } else {\n    t4: s = a0[a1];\n    if t4 == \"(\" {\n      t5: res<t2, s> = f1(a0, a1 + 1);\n      match t5 {\n        ok(t6) => {\n          t7: i = t6.1;\n          t8: i = len(a0);\n          if t7 >= t8 {\n            ret t0.1(\"unmatched open parenthesis\");\n          } else {\n            t9: s = a0[t7];\n            if t9 == \")\" {\n              ret t0.0([t6.0, t7 + 1]);\n            } else {\n              ret t0.1(\"expected closing parenthesis\");\n            }\n          }\n        },\n        err(t10) => {\n          ret t0.1(t10);\n        }\n      }\n    } else {\n      t11: s = \"\";\n      t12: i = a1;\n      t13: i = len(a0);\n      while t12 < t13 {\n        t14: s = a0[t12];\n        if is_digit(t14) {\n          t11 = t11 + t14;\n          t12 = t12 + 1;\n        } else {\n          break;\n        }\n      };\n      if len(t11) == 0 {\n        ret t0.1(\"expected number or parenthesis\");\n      } else {\n        t15: res<i, s> = parse_i(t11);\n        match t15 {\n          ok(t16) => {\n            ret t0.0([t16, t12]);\n          },\n          err(t17) => {\n            ret t0.1(\"invalid number\");\n          }\n        }\n      }\n    }\n  }\n}"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 1916,
+          "thought_tokens": 0,
+          "latency_s": 4.107,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[5:15] Unerwartetes Zeichen bei ';'",
+          "code": "res<i, s> t0 { 0:(i), 1:(s) }\n[s] t1 { s }\n[i] t2 { i }\nfn f0(a0:s) -> res<i, s> {\n  t3: [s] = [];\n  t4: i = 0;\n  t5: i = len(a0);\n  while t4 < t5 {\n    t6: s = a0[t4..t4+1];\n    if t6 == \" \" {\n      t4 = t4 + 1;\n    } else {\n      t3 = push(t3, t6);\n      t4 = t4 + 1;\n    }\n  };\n  t7: i = 0;\n  t8: res<i, s> = f1(t3, t7);\n  match t8 {\n    ok(t9) => {\n      t10: i = t9.0;\n      t11: i = t9.1;\n      t12: i = len(t3);\n      if t11 < t12 {\n        ret t0.1(\"unexpected trailing tokens\");\n      } else {\n        ret t0.0(t10);\n      }\n    },\n    err(t13) => {\n      ret t0.1(t13);\n    }\n  }\n}\nfn f1(a0:[s], a1:i) -> res<t2, s> {\n  t3: res<t2, s> = f2(a0, a1);\n  match t3 {\n    ok(t4) => {\n      t5: i = t4.0;\n      t6: i = t4.1;\n      t7: i = len(a0);\n      while t6 < t7 {\n        t8: s = a0[t6];\n        if t8 == \"+\" {\n          t6 = t6 + 1;\n          t9: res<t2, s> = f2(a0, t6);\n          match t9 {\n            ok(t10) => {\n              t5 = t5 + t10.0;\n              t6 = t10.1;\n            },\n            err(t11) => {\n              ret t0.1(t11);\n            }\n          }\n        } else {\n          if t8 == \"-\" {\n            t6 = t6 + 1;\n            t12: res<t2, s> = f2(a0, t6);\n            match t12 {\n              ok(t13) => {\n                t5 = t5 - t13.0;\n                t6 = t13.1;\n              },\n              err(t14) => {\n                ret t0.1(t14);\n              }\n            }\n          } else {\n            break;\n          }\n        }\n      };\n      ret t0.0([t5, t6]);\n    },\n    err(t15) => {\n      ret t0.1(t15);\n    }\n  }\n}\nfn f2(a0:[s], a1:i) -> res<t2, s> {\n  t3: res<t2, s> = f3(a0, a1);\n  match t3 {\n    ok(t4) => {\n      t5: i = t4.0;\n      t6: i = t4.1;\n      t7: i = len(a0);\n      while t6 < t7 {\n        t8: s = a0[t6];\n        if t8 == \"*\" {\n          t6 = t6 + 1;\n          t9: res<t2, s> = f3(a0, t6);\n          match t9 {\n            ok(t10) => {\n              t5 = t5 * t10.0;\n              t6 = t10.1;\n            },\n            err(t11) => {\n              ret t0.1(t11);\n            }\n          }\n        } else {\n          if t8 == \"/\" {\n            t6 = t6 + 1;\n            t12: res<t2, s> = f3(a0, t6);\n            match t12 {\n              ok(t13) => {\n                t14: i = t13.0;\n                if t14 == 0 {\n                  ret t0.1(\"division by zero\");\n                } else {\n                  t5 = t5 / t14;\n                  t6 = t13.1;\n                }\n              },\n              err(t15) => {\n                ret t0.1(t15);\n              }\n            }\n          } else {\n            break;\n          }\n        }\n      };\n      ret t0.0([t5, t6]);\n    },\n    err(t16) => {\n      ret t0.1(t16);\n    }\n  }\n}\nfn f3(a0:[s], a1:i) -> res<t2, s> {\n  t3: i = len(a0);\n  if a1 >= t3 {\n    ret t0.1(\"unexpected end of input\");\n  } else {\n    t4: s = a0[a1];\n    if t4 == \"-\" {\n      t5: res<t2, s> = f3(a0, a1 + 1);\n      match t5 {\n        ok(t6) => {\n          ret t0.0([-t6.0, t6.1]);\n        },\n        err(t7) => {\n          ret t0.1(t7);\n        }\n      }\n    } else {\n      ret f4(a0, a1);\n    }\n  }\n}\nfn f4(a0:[s], a1:i) -> res<t2, s> {\n  t3: i = len(a0);\n  if a1 >= t3 {\n    ret t0.1(\"unexpected end of input\");\n  } else {\n    t4: s = a0[a1];\n    if t4 == \"(\" {\n      t5: res<t2, s> = f1(a0, a1 + 1);\n      match t5 {\n        ok(t6) => {\n          t7: i = t6.1;\n          t8: i = len(a0);\n          if t7 >= t8 {\n            ret t0.1(\"unmatched open parenthesis\");\n          } else {\n            t9: s = a0[t7];\n            if t9 == \")\" {\n              ret t0.0([t6.0, t7 + 1]);\n            } else {\n              ret t0.1(\"expected closing parenthesis\");\n            }\n          }\n        },\n        err(t10) => {\n          ret t0.1(t10);\n        }\n      }\n    } else {\n      t11: s = \"\";\n      t12: i = a1;\n      t13: i = len(a0);\n      while t12 < t13 {\n        t14: s = a0[t12];\n        if is_digit(t14) {\n          t11 = t11 + t14;\n          t12 = t12 + 1;\n        } else {\n          break;\n        }\n      };\n      if len(t11) == 0 {\n        ret t0.1(\"expected number or parenthesis\");\n      } else {\n        t15: res<i, s> = parse_i(t11);\n        match t15 {\n          ok(t16) => {\n            ret t0.0([t16, t12]);\n          },\n          err(t17) => {\n            ret t0.1(\"invalid number\");\n          }\n        }\n      }\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 2810,
+          "thought_tokens": 0,
+          "latency_s": 6.345,
+          "parse_ok": true,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "verify",
+          "error_codes": [
+            "V308",
+            "V308",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V308",
+            "V303",
+            "V303",
+            "V308",
+            "V315",
+            "V308",
+            "V308",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V308",
+            "V315",
+            "V308",
+            "V308",
+            "V303",
+            "V303",
+            "V303",
+            "V308",
+            "V315",
+            "V315",
+            "V308",
+            "V308",
+            "V303",
+            "V303",
+            "V303",
+            "V306",
+            "V306",
+            "V308",
+            "V308",
+            "V308",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303",
+            "V303"
+          ],
+          "feedback": "[12:23] V308: Feldzugriff '.0' erfordert Struct-Typ, gefunden 'opt<t0>'\n[13:23] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[14:18] V303: Unbekannter Bezeichner 'u_node'\n[15:18] V303: Unbekannter Bezeichner 'u_node'\n[16:18] V303: Unbekannter Bezeichner 'v_node'\n[17:18] V303: Unbekannter Bezeichner 'v_node'\n[18:18] V303: Unbekannter Bezeichner 'i1'\n[18:24] V303: Unbekannter Bezeichner 'i2'\n[19:18] V303: Unbekannter Bezeichner 'i3'\n[19:24] V303: Unbekannter Bezeichner 'i4'\n[36:23] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[37:29] V303: Unbekannter Bezeichner 'v_node'\n[38:43] V303: Unbekannter Bezeichner 'v_node'\n[51:22] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[71:27] V315: remove() Wert erwartet 'i', gefunden 'opt<i>'\n[95:19] V308: Feldzugriff '.0' erfordert Struct-Typ, gefunden 'opt<t0>'\n[96:19] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[97:18] V303: Unbekannter Bezeichner 'uu'\n[98:19] V303: Unbekannter Bezeichner 'uu'\n[99:19] V303: Unbekannter Bezeichner 'vv'\n[100:19] V303: Unbekannter Bezeichner 'vv'\n[101:19] V303: Unbekannter Bezeichner 'i9'\n[101:25] V303: Unbekannter Bezeichner 'i10'\n[102:19] V303: Unbekannter Bezeichner 'i11'\n[102:26] V303: Unbekannter Bezeichner 'i12'\n[117:22] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[141:40] V315: push() Wert erwartet 'i', gefunden 'opt<i>'\n[150:22] V308: Feldzugriff '.0' erfordert Struct-Typ, gefunden 'opt<t0>'\n[151:32] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[152:33] V303: Unbekannter Bezeichner 'v_node'\n[158:34] V303: Unbekannter Bezeichner 'v_node'\n[167:37] V303: Unbekannter Bezeichner 'v_node'\n[185:26] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[208:37] V315: push() Wert erwartet 'i', gefunden 'opt<i>'\n[212:35] V315: push() Wert erwartet 'i', gefunden 'opt<i>'\n[217:26] V308: Feldzugriff '.0' erfordert Struct-Typ, gefunden 'opt<t0>'\n[218:36] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[219:38] V303: Unbekannter Bezeichner 'v_node'\n[224:38] V303: Unbekannter Bezeichner 'v_node'\n[233:43] V303: Unbekannter Bezeichner 'v_node'\n[265:38] V306: Listen-Index erwartet 'i', gefunden 'opt<i>'\n[267:38] V306: Listen-Index erwartet 'i', gefunden 'opt<i>'\n[271:30] V308: Feldzugriff '.0' erfordert Struct-Typ, gefunden 'opt<t0>'\n[272:40] V308: Feldzugriff '.1' erfordert Struct-Typ, gefunden 'opt<t0>'\n[273:35] V308: Feldzugriff '.2' erfordert Struct-Typ, gefunden 'opt<t0>'\n[274:48] V303: Unbekannter Bezeichner 'w'\n[275:49] V303: Unbekannter Bezeichner 'v_node'\n[276:43] V303: Unbekannter Bezeichner 'v_node'\n[278:36] V303: Unbekannter Bezeichner 'cand'\n[283:50] V303: Unbekannter Bezeichner 'v_node'\n[284:59] V303: Unbekannter Bezeichner 'cand'\n[297:46] V303: Unbekannter Bezeichner 'v_node'\n[309:46] V303: Unbekannter Bezeichner 'v_node'\n[310:55] V303: Unbekannter Bezeichner 'cand'",
+          "code": "T t0 { i i i }\nE t1 { 0:(opt<i>), 1:(s) }\n\nfn f1(a0: i, a1: [t0]) -> res<b, s> {\n    i0 = a0 <= 0\n    if i0 {\n        ret err(\"Invalid n\")\n    } else {\n        u = 0\n        while u < len(a1) {\n            e = a1[u]\n            u_node = e.0\n            v_node = e.1\n            i1 = u_node < 0\n            i2 = u_node >= a0\n            i3 = v_node < 0\n            i4 = v_node >= a0\n            i5 = i1 || i2\n            i6 = i3 || i4\n            i7 = i5 || i6\n            if i7 {\n                ret err(\"Node out of bounds\")\n            } else {\n                u = u + 1\n            }\n        }\n        in_degree: [i] = []\n        u = 0\n        while u < a0 {\n            in_degree = push(in_degree, 0)\n            u = u + 1\n        }\n        u = 0\n        while u < len(a1) {\n            e = a1[u]\n            v_node = e.1\n            deg = in_degree[v_node] ?? 0\n            in_degree = remove(in_degree, v_node)\n            # reconstruct in_degree at v_node\n            # actually we can use a loop or map for in_degree init\n            u = u + 1\n        }\n        # Let's do a simpler in-degree builder\n        deg_list: [i] = []\n        i = 0\n        while i < a0 {\n            cnt = 0\n            j = 0\n            while j < len(a1) {\n                ed = a1[j]\n                if ed.1 == i {\n                    cnt = cnt + 1\n                } else {}\n                j = j + 1\n            }\n            deg_list = push(deg_list, cnt)\n            i = i + 1\n        }\n        q: [i] = []\n        i = 0\n        while i < a0 {\n            d = deg_list[i] ?? 0\n            if d == 0 {\n                q = push(q, i)\n            } else {}\n            i = i + 1\n        }\n        visited_count = 0\n        while len(q) > 0 {\n            curr = q[0]\n            q = remove(q, curr) # wait, remove removes first occurrence of value, not index!\n            # We need to pop or slice q. Since we can't easily slice without indices, let's rebuild q.\n            # Actually, pop(q) removes last. We can just use q[1..len(q)] if slice works.\n        }\n        ret ok(true)\n    }\n}\n\nfn f0(a0: i, a1: [t0], a2: i, a3: i) -> res<opt<i>, s> {\n    i0 = a0 <= 0\n    i1 = a2 < 0\n    i2 = a2 >= a0\n    i3 = a3 < 0\n    i4 = a3 >= a0\n    i5 = i0 || i1\n    i6 = i2 || i3\n    i7 = i5 || i6\n    i8 = i7 || i4\n    if i8 {\n        ret err(\"Invalid arguments\")\n    } else {\n        u = 0\n        while u < len(a1) {\n            e = a1[u]\n            uu = e.0\n            vv = e.1\n            i9 = uu < 0\n            i10 = uu >= a0\n            i11 = vv < 0\n            i12 = vv >= a0\n            i13 = i9 || i10\n            i14 = i11 || i12\n            i15 = i13 || i14\n            if i15 {\n                ret err(\"Edge out of bounds\")\n            } else {\n                u = u + 1\n            }\n        }\n        deg: [i] = []\n        i = 0\n        while i < a0 {\n            c = 0\n            j = 0\n            while j < len(a1) {\n                ed = a1[j]\n                if ed.1 == i {\n                    c = c + 1\n                } else {}\n                j = j + 1\n            }\n            deg = push(deg, c)\n            i = i + 1\n        }\n        q: [i] = []\n        i = 0\n        while i < a0 {\n            d = deg[i] ?? 0\n            if d == 0 {\n                q = push(q, i)\n            } else {}\n            i = i + 1\n        }\n        visited = 0\n        while len(q) > 0 {\n            node = q[0]\n            # safely drop first element of q\n            next_q: [i] = []\n            qi = 1\n            while qi < len(q) {\n                next_q = push(next_q, q[qi])\n                qi = qi + 1\n            }\n            q = next_q\n            visited = visited + 1\n            \n            j = 0\n            while j < len(a1) {\n                ed = a1[j]\n                if ed.0 == node {\n                    v_node = ed.1\n                    old_d = deg[v_node] ?? 0\n                    new_d = old_d - 1\n                    # update deg at v_node\n                    new_deg: [i] = []\n                    di = 0\n                    while di < a0 {\n                        if di == v_node {\n                            new_deg = push(new_deg, new_d)\n                        } else {\n                            new_deg = push(new_deg, deg[di] ?? 0)\n                        }\n                        di = di + 1\n                    }\n                    deg = new_deg\n                    if new_d == 0 {\n                        q = push(q, v_node)\n                    } else {}\n                } else {}\n                j = j + 1\n            }\n        }\n        if visited < a0 {\n            ret err(\"Cycle detected\")\n        } else {\n            # DAG shortest/longest path using topological order\n            # Get topological order\n            deg2: [i] = []\n            i = 0\n            while i < a0 {\n                c = 0\n                j = 0\n                while j < len(a1) {\n                    ed = a1[j]\n                    if ed.1 == i {\n                        c = c + 1\n                    } else {}\n                    j = j + 1\n                }\n                deg2 = push(deg2, c)\n                i = i + 1\n            }\n            topo: [i] = []\n            q2: [i] = []\n            i = 0\n            while i < a0 {\n                d = deg2[i] ?? 0\n                if d == 0 {\n                    q2 = push(q2, i)\n                } else {}\n                i = i + 1\n            }\n            while len(q2) > 0 {\n                node = q2[0]\n                nq: [i] = []\n                qi = 1\n                while qi < len(q2) {\n                    nq = push(nq, q2[qi])\n                    qi = qi + 1\n                }\n                q2 = nq\n                topo = push(topo, node)\n                \n                j = 0\n                while j < len(a1) {\n                    ed = a1[j]\n                    if ed.0 == node {\n                        v_node = ed.1\n                        old_d = deg2[v_node] ?? 0\n                        new_d = old_d - 1\n                        new_deg2: [i] = []\n                        di = 0\n                        while di < a0 {\n                            if di == v_node {\n                                new_deg2 = push(new_deg2, new_d)\n                            } else {\n                                new_deg2 = push(new_deg2, deg2[di] ?? 0)\n                            }\n                            di = di + 1\n                        }\n                        deg2 = new_deg2\n                        if new_d == 0 {\n                            q2 = push(q2, v_node)\n                        } else {}\n                    } else {}\n                    j = j + 1\n                }\n            }\n            \n            dist: [i] = []\n            reachable: [b] = []\n            i = 0\n            while i < a0 {\n                dist = push(dist, 0)\n                reachable = push(reachable, false)\n                i = i + 1\n            }\n            \n            # set start reachable\n            r_new: [b] = []\n            i = 0\n            while i < a0 {\n                if i == a2 {\n                    r_new = push(r_new, true)\n                } else {\n                    r_new = push(r_new, reachable[i] ?? false)\n                }\n                i = i + 1\n            }\n            reachable = r_new\n            \n            ti = 0\n            while ti < len(topo) {\n                u_node = topo[ti]\n                is_reach = reachable[u_node] ?? false\n                if is_reach {\n                    curr_dist = dist[u_node] ?? 0\n                    j = 0\n                    while j < len(a1) {\n                        ed = a1[j]\n                        if ed.0 == u_node {\n                            v_node = ed.1\n                            w = ed.2\n                            cand = curr_dist + w\n                            v_reach = reachable[v_node] ?? false\n                            v_dist = dist[v_node] ?? 0\n                            if v_reach {\n                                if cand > v_dist {\n                                    # update dist[v_node] = cand\n                                    nd: [i] = []\n                                    di = 0\n                                    while di < a0 {\n                                        if di == v_node {\n                                            nd = push(nd, cand)\n                                        } else {\n                                            nd = push(nd, dist[di] ?? 0)\n                                        }\n                                        di = di + 1\n                                    }\n                                    dist = nd\n                                } else {}\n                            } else {\n                                # update reachable[v_node] = true, dist[v_node] = cand\n                                nr: [b] = []\n                                di = 0\n                                while di < a0 {\n                                    if di == v_node {\n                                        nr = push(nr, true)\n                                    } else {\n                                        nr = push(nr, reachable[di] ?? false)\n                                    }\n                                    di = di + 1\n                                }\n                                reachable = nr\n                                \n                                nd: [i] = []\n                                di = 0\n                                while di < a0 {\n                                    if di == v_node {\n                                        nd = push(nd, cand)\n                                    } else {\n                                        nd = push(nd, dist[di] ?? 0)\n                                    }\n                                    di = di + 1\n                                }\n                                dist = nd\n                            }\n                        } else {}\n                        j = j + 1\n                    }\n                } else {}\n                ti = ti + 1\n            }\n            \n            is_goal_reach = reachable[a3] ?? false\n            if is_goal_reach {\n                ans = dist[a3] ?? 0\n                ret ok(some(ans))\n            } else {\n                ret ok(none)\n            }\n        }\n    }\n}"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 2165,
+          "thought_tokens": 0,
+          "latency_s": 4.675,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "T t0 { i i i }\n\nfn f0(a0: i, a1: [t0], a2: i, a3: i) -> res<opt<i>, s> {\n    i0 = a0 <= 0\n    i1 = a2 < 0\n    i2 = a2 >= a0\n    i3 = a3 < 0\n    i4 = a3 >= a0\n    i5 = i0 || i1\n    i6 = i2 || i3\n    i7 = i5 || i6\n    i8 = i7 || i4\n    if i8 {\n        ret err(\"Invalid arguments\")\n    } else {\n        u = 0\n        while u < len(a1) {\n            e = a1[u]\n            ee = e ?? t0(0, 0, 0)\n            uu = ee.0\n            vv = ee.1\n            i9 = uu < 0\n            i10 = uu >= a0\n            i11 = vv < 0\n            i12 = vv >= a0\n            i13 = i9 || i10\n            i14 = i11 || i12\n            i15 = i13 || i14\n            if i15 {\n                ret err(\"Edge out of bounds\")\n            } else {\n                u = u + 1\n            }\n        }\n        deg: [i] = []\n        i = 0\n        while i < a0 {\n            c = 0\n            j = 0\n            while j < len(a1) {\n                ed = a1[j]\n                edd = ed ?? t0(0, 0, 0)\n                if edd.1 == i {\n                    c = c + 1\n                } else {}\n                j = j + 1\n            }\n            deg = push(deg, c)\n            i = i + 1\n        }\n        q: [i] = []\n        i = 0\n        while i < a0 {\n            d = deg[i] ?? 0\n            if d == 0 {\n                q = push(q, i)\n            } else {}\n            i = i + 1\n        }\n        visited = 0\n        while len(q) > 0 {\n            node = q[0] ?? 0\n            next_q: [i] = []\n            qi = 1\n            while qi < len(q) {\n                next_q = push(next_q, q[qi] ?? 0)\n                qi = qi + 1\n            }\n            q = next_q\n            visited = visited + 1\n            \n            j = 0\n            while j < len(a1) {\n                ed = a1[j]\n                edd = ed ?? t0(0, 0, 0)\n                if edd.0 == node {\n                    v_node = edd.1\n                    old_d = deg[v_node] ?? 0\n                    new_d = old_d - 1\n                    new_deg: [i] = []\n                    di = 0\n                    while di < a0 {\n                        if di == v_node {\n                            new_deg = push(new_deg, new_d)\n                        } else {\n                            new_deg = push(new_deg, deg[di] ?? 0)\n                        }\n                        di = di + 1\n                    }\n                    deg = new_deg\n                    if new_d == 0 {\n                        q = push(q, v_node)\n                    } else {}\n                } else {}\n                j = j + 1\n            }\n        }\n        if visited < a0 {\n            ret err(\"Cycle detected\")\n        } else {\n            deg2: [i] = []\n            i = 0\n            while i < a0 {\n                c = 0\n                j = 0\n                while j < len(a1) {\n                    ed = a1[j]\n                    edd = ed ?? t0(0, 0, 0)\n                    if edd.1 == i {\n                        c = c + 1\n                    } else {}\n                    j = j + 1\n                }\n                deg2 = push(deg2, c)\n                i = i + 1\n            }\n            topo: [i] = []\n            q2: [i] = []\n            i = 0\n            while i < a0 {\n                d = deg2[i] ?? 0\n                if d == 0 {\n                    q2 = push(q2, i)\n                } else {}\n                i = i + 1\n            }\n            while len(q2) > 0 {\n                node = q2[0] ?? 0\n                nq: [i] = []\n                qi = 1\n                while qi < len(q2) {\n                    nq = push(nq, q2[qi] ?? 0)\n                    qi = qi + 1\n                }\n                q2 = nq\n                topo = push(topo, node)\n                \n                j = 0\n                while j < len(a1) {\n                    ed = a1[j]\n                    edd = ed ?? t0(0, 0, 0)\n                    if edd.0 == node {\n                        v_node = edd.1\n                        old_d = deg2[v_node] ?? 0\n                        new_d = old_d - 1\n                        new_deg2: [i] = []\n                        di = 0\n                        while di < a0 {\n                            if di == v_node {\n                                new_deg2 = push(new_deg2, new_d)\n                            } else {\n                                new_deg2 = push(new_deg2, deg2[di] ?? 0)\n                            }\n                            di = di + 1\n                        }\n                        deg2 = new_deg2\n                        if new_d == 0 {\n                            q2 = push(q2, v_node)\n                        } else {}\n                    } else {}\n                    j = j + 1\n                }\n            }\n            \n            dist: [i] = []\n            reachable: [b] = []\n            i = 0\n            while i < a0 {\n                dist = push(dist, 0)\n                reachable = push(reachable, false)\n                i = i + 1\n            }\n            \n            r_new: [b] = []\n            i = 0\n            while i < a0 {\n                if i == a2 {\n                    r_new = push(r_new, true)\n                } else {\n                    r_new = push(r_new, reachable[i] ?? false)\n                }\n                i = i + 1\n            }\n            reachable = r_new\n            \n            ti = 0\n            while ti < len(topo) {\n                u_node = topo[ti] ?? 0\n                is_reach = reachable[u_node] ?? false\n                if is_reach {\n                    curr_dist = dist[u_node] ?? 0\n                    j = 0\n                    while j < len(a1) {\n                        ed = a1[j]\n                        edd = ed ?? t0(0, 0, 0)\n                        if edd.0 == u_node {\n                            v_node = edd.1\n                            w = edd.2\n                            cand = curr_dist + w\n                            v_reach = reachable[v_node] ?? false\n                            v_dist = dist[v_node] ?? 0\n                            if v_reach {\n                                if cand > v_dist {\n                                    nd: [i] = []\n                                    di = 0\n                                    while di < a0 {\n                                        if di == v_node {\n                                            nd = push(nd, cand)\n                                        } else {\n                                            nd = push(nd, dist[di] ?? 0)\n                                        }\n                                        di = di + 1\n                                    }\n                                    dist = nd\n                                } else {}\n                            } else {\n                                nr: [b] = []\n                                di = 0\n                                while di < a0 {\n                                    if di == v_node {\n                                        nr = push(nr, true)\n                                    } else {\n                                        nr = push(nr, reachable[di] ?? false)\n                                    }\n                                    di = di + 1\n                                }\n                                reachable = nr\n                                \n                                nd: [i] = []\n                                di = 0\n                                while di < a0 {\n                                    if di == v_node {\n                                        nd = push(nd, cand)\n                                    } else {\n                                        nd = push(nd, dist[di] ?? 0)\n                                    }\n                                    di = di + 1\n                                }\n                                dist = nd\n                            }\n                        } else {}\n                        j = j + 1\n                    }\n                } else {}\n                ti = ti + 1\n            }\n            \n            is_goal_reach = reachable[a3] ?? false\n            if is_goal_reach {\n                ans = dist[a3] ?? 0\n                ret ok(some(ans))\n            } else {\n                ret ok(none)\n            }\n        }\n    }\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 332,
+          "thought_tokens": 0,
+          "latency_s": 1.795,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[27:21] Unerwartetes Zeichen bei ''s implement'",
+          "code": "E t0 { 0:(i) 1:(i i) 2:(i) }\nT t1 { i, i }\n\nfn f1(a0:i, a1:[t1], a2:i) -> i {\n  i_res: i = 0 - 1\n  i_idx: i = 0\n  for x in a1 {\n    if x.0 == a0 {\n      i_res = i_idx\n    }\n    i_idx = i_idx + 1\n  }\n  ret i_res\n}\n\nfn f0(a0:i, a1:[t0]) -> res<[opt<i>], s> {\n  if a0 <= 0 {\n    ret err(\"capacity must be positive\")\n  }\n  c_keys: [i] = []\n  c_vals: [i] = []\n  c_out: [opt<i>] = []\n  for op in a1 {\n    match op {\n      0(k) => {\n        idx: i = f1(k, zip_keys(c_keys, c_vals), 0)\n        // wait, let's implement finding manually since no zip helper\n        // actually let's just write helper or inline search\n      }\n      1(k, v) => {\n      }\n      2(k) => {\n      }\n    }\n  }\n  ret ok(c_out)\n}"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 582,
+          "thought_tokens": 0,
+          "latency_s": 1.897,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[40:21] Erwartet Zeilenumbruch oder '}', gefunden EQ('=')",
+          "code": "E t0 { 0:(i) 1:(i i) 2:(i) }\n\nfn f1(a0:i, a1:[i], a2:[i]) -> i {\n  r: i = 0 - 1\n  i_idx: i = 0\n  for k in a1 {\n    if k == a0 {\n      r = i_idx\n    }\n    i_idx = i_idx + 1\n  }\n  ret r\n}\n\nfn f0(a0:i, a1:[t0]) -> res<[opt<i>], s> {\n  if a0 <= 0 {\n    ret err(\"capacity must be positive\")\n  }\n  keys: [i] = []\n  vals: [i] = []\n  out: [opt<i>] = []\n  for op in a1 {\n    match op {\n      0(k) => {\n        idx: i = f1(k, keys, vals)\n        if idx >= 0 {\n          v: i = vals[idx]\n          keys = remove(keys, k)\n          vals = remove(vals, v)\n          keys = push(keys, k)\n          vals = push(vals, v)\n          out = push(out, some(v))\n        } else {\n          out = push(out, none)\n        }\n      }\n      1(k, v) => {\n        idx: i = f1(k, keys, vals)\n        if idx >= 0 {\n          vals[idx] = v\n          keys = remove(keys, k)\n          vals = remove(vals, v)\n          keys = push(keys, k)\n          vals = push(vals, v)\n        } else {\n          sz: i = len(keys)\n          if sz >= a0 {\n            evict_k: i = keys[0]\n            evict_v: i = vals[0]\n            keys = remove(keys, evict_k)\n            vals = remove(vals, evict_v)\n          }\n          keys = push(keys, k)\n          vals = push(vals, v)\n        }\n      }\n      2(k) => {\n        idx: i = f1(k, keys, vals)\n        if idx >= 0 {\n          v: i = vals[idx]\n          keys = remove(keys, k)\n          vals = remove(vals, v)\n        }\n      }\n    }\n  }\n  ret ok(out)\n}"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 630,
+          "thought_tokens": 0,
+          "latency_s": 1.828,
+          "parse_ok": true,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "verify",
+          "error_codes": [
+            "V201"
+          ],
+          "feedback": "[39:11] V201: Zuweisung an 'v': erwartet 'i', gefunden 'opt<i>'",
+          "code": "E t0 { 0:(i) 1:(i i) 2:(i) }\n\nfn f1(a0:i, a1:[i]) -> i {\n  r: i = 0 - 1\n  i_idx: i = 0\n  for k in a1 {\n    if k == a0 {\n      r = i_idx\n    }\n    i_idx = i_idx + 1\n  }\n  ret r\n}\n\nfn f2(a0:[i], a1:i) -> [i] {\n  res_arr: [i] = []\n  i_idx: i = 0\n  for x in a0 {\n    if i_idx != a1 {\n      res_arr = push(res_arr, x)\n    }\n    i_idx = i_idx + 1\n  }\n  ret res_arr\n}\n\nfn f0(a0:i, a1:[t0]) -> res<[opt<i>], s> {\n  if a0 <= 0 {\n    ret err(\"capacity must be positive\")\n  }\n  keys: [i] = []\n  vals: [i] = []\n  out: [opt<i>] = []\n  for op in a1 {\n    match op {\n      0(k) => {\n        idx: i = f1(k, keys)\n        if idx >= 0 {\n          v: i = vals[idx]\n          keys = f2(keys, idx)\n          vals = f2(vals, idx)\n          keys = push(keys, k)\n          vals = push(vals, v)\n          out = push(out, some(v))\n        } else {\n          out = push(out, none)\n        }\n      }\n      1(k, v) => {\n        idx: i = f1(k, keys)\n        if idx >= 0 {\n          keys = f2(keys, idx)\n          vals = f2(vals, idx)\n          keys = push(keys, k)\n          vals = push(vals, v)\n        } else {\n          sz: i = len(keys)\n          if sz >= a0 {\n            keys = f2(keys, 0)\n            vals = f2(vals, 0)\n          }\n          keys = push(keys, k)\n          vals = push(vals, v)\n        }\n      }\n      2(k) => {\n        idx: i = f1(k, keys)\n        if idx >= 0 {\n          keys = f2(keys, idx)\n          vals = f2(vals, idx)\n        }\n      }\n    }\n  }\n  ret ok(out)\n}"
+        }
+      ]
+    }
+  ]
+}

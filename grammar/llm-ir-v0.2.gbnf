@@ -1,0 +1,89 @@
+root        ::= (decl "\n")* (func-def "\n")+
+
+# --- Typdefinitionen: Struct (T) und Tagged Union (E) ---
+decl        ::= struct-def | sum-def
+struct-def  ::= "T " type-id " {" (" " type-list)? " }"
+sum-def     ::= "E " type-id " { " variant (" " variant)* " }"
+variant     ::= uint-lit ":(" type-list? ")"
+
+# --- Typen ---
+# u=unit, i=int64, f=float64, b=bool, s=string
+type-list   ::= type (" " type)*
+type        ::= "u" | "i" | "f" | "b" | "s"
+              | "[" type "]"
+              | "{" type ":" type "}"
+              | "opt<" type ">"
+              | "res<" type " " type ">"
+              | "fn(" type-list? "->" type ")"
+              | type-id
+
+# --- Funktionen & Basic Blocks (flach, ohne Einrückung) ---
+func-def    ::= "F " func-id " (" param-list? ") -> " type " {\n" block+ "}"
+param-list  ::= param (" " param)*
+param       ::= arg-id ":" type
+
+block       ::= block-id ("(" bparam-list ")")? ":\n" instr* terminator "\n"
+bparam-list ::= bparam (" " bparam)*
+bparam      ::= reg-id ":" type
+
+# --- Instruktionen (Static Single Assignment, 9 orthogonale Formen) ---
+instr       ::= reg-id " = " expr "\n"
+
+expr        ::= bin-op " " val " " val
+              | un-op " " val
+              | "cast " type " " val
+              | "call " callee "(" val-list? ")"
+              | "std." ident "(" val-list? ")"
+              | "ext " ns-ident "(" val-list? ")"
+              | "new " ctor-type "(" val-list? ")"
+              | "get " val "." uint-lit
+              | val
+
+callee      ::= func-id | reg-id | arg-id
+ctor-type   ::= type-id ("." uint-lit)?
+              | "opt<" type ">." uint-lit
+              | "res<" type " " type ">." uint-lit
+              | "[" type "]"
+              | "{" type ":" type "}"
+
+# --- Terminatoren ---
+terminator  ::= "ret " val
+              | "jmp " jump-target
+              | "br " val " " jump-target " " jump-target
+              | "match " val " { " match-arm (" " match-arm)* " }"
+
+jump-target ::= block-id ("(" val-list ")")?
+match-arm   ::= (uint-lit | "_") ":" jump-target
+
+# --- Typisierte Operatoren ---
+bin-op      ::= "+i" | "-i" | "*i" | "/i" | "%i"
+              | "+f" | "-f" | "*f" | "/f"
+              | "==i" | "!=i" | "<i" | "<=i" | ">i" | ">=i"
+              | "==f" | "!=f" | "<f" | "<=f" | ">f" | ">=f"
+              | "==s" | "!=s" | "==b" | "!=b"
+              | "&&" | "||"
+un-op       ::= "negi" | "negf" | "not"
+
+# --- Werte & Literale ---
+val-list    ::= val (" " val)*
+val         ::= reg-id | arg-id | func-id | literal
+literal     ::= float-lit | int-lit | bool-lit | str-lit
+              | unit-lit | list-lit | map-lit
+uint-lit    ::= [0-9]+
+int-lit     ::= "-"? [0-9]+
+float-lit   ::= "-"? [0-9]+ "." [0-9]+
+bool-lit    ::= "true" | "false"
+str-lit     ::= "\"" ([^"\\\n\r] | "\\" ["\\ntr])* "\""
+unit-lit    ::= "()"
+list-lit    ::= "[" val-list? "]"
+map-lit     ::= "{" (kv-pair (" " kv-pair)*)? "}"
+kv-pair     ::= val ":" val
+
+# --- Bezeichner & disjunkte Namespaces ---
+ident       ::= [a-z] [a-z0-9_]*
+ns-ident    ::= ident "." ident
+type-id     ::= "t" [0-9]+
+func-id     ::= "f" [0-9]+
+block-id    ::= "b" [0-9]+
+arg-id      ::= "a" [0-9]+
+reg-id      ::= "r" [0-9]+

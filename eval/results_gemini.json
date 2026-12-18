@@ -1,0 +1,478 @@
+{
+  "backend": "gemini",
+  "model": "gemini-4-hydrogen",
+  "grammar": false,
+  "repair_rounds": 1,
+  "summaries": [
+    {
+      "mode": "python",
+      "tasks": 10,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 100.0,
+      "pass_final_pct": 100.0,
+      "avg_tokens_attempt1": 70.5,
+      "avg_thought_tokens_attempt1": 369.7,
+      "avg_tokens_total": 70.5,
+      "tokens_estimated": false,
+      "avg_latency_s": 2.8,
+      "attempt1_errors": {}
+    },
+    {
+      "mode": "lir",
+      "tasks": 10,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 100.0,
+      "pass_final_pct": 100.0,
+      "avg_tokens_attempt1": 187.1,
+      "avg_thought_tokens_attempt1": 1199.4,
+      "avg_tokens_total": 187.1,
+      "tokens_estimated": false,
+      "avg_latency_s": 5.73,
+      "attempt1_errors": {}
+    }
+  ],
+  "results": [
+    {
+      "task_id": "t01_clamp_int",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 47,
+          "thought_tokens": 41,
+          "tokens_estimated": false,
+          "latency_s": 2.248,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def clamp_int(x: int, lo: int, hi: int) -> int:\n    if x < lo:\n        return lo\n    if x > hi:\n        return hi\n    return x"
+        }
+      ]
+    },
+    {
+      "task_id": "t02_factorial",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 53,
+          "thought_tokens": 289,
+          "tokens_estimated": false,
+          "latency_s": 2.249,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def factorial(n: int) -> int:\n    if n <= 1:\n        return 1\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result"
+        }
+      ]
+    },
+    {
+      "task_id": "t03_sum_even_squares",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 38,
+          "thought_tokens": 301,
+          "tokens_estimated": false,
+          "latency_s": 2.048,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def sum_even_squares(nums: list[int]) -> int:\n    return sum(x * x for x in nums if x % 2 == 0)"
+        }
+      ]
+    },
+    {
+      "task_id": "t04_safe_div",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 87,
+          "thought_tokens": 339,
+          "tokens_estimated": false,
+          "latency_s": 3.069,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def safe_div(a: int, b: int) -> tuple[str, int | str]:\n    if b == 0:\n        return ('err', 'div_by_zero')\n    q = abs(a) // abs(b)\n    if (a < 0) ^ (b < 0):\n        q = -q\n    return ('ok', q)"
+        }
+      ]
+    },
+    {
+      "task_id": "t05_list_max",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 34,
+          "thought_tokens": 115,
+          "tokens_estimated": false,
+          "latency_s": 1.639,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def list_max(nums: list[int]) -> int | None:\n    if not nums:\n        return None\n    return max(nums)"
+        }
+      ]
+    },
+    {
+      "task_id": "t06_parse_sum_csv",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 96,
+          "thought_tokens": 990,
+          "tokens_estimated": false,
+          "latency_s": 5.732,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def parse_sum_csv(text: str) -> tuple[str, int | str]:\n    if text == \"\":\n        return (\"ok\", 0)\n    total = 0\n    for part in text.split(\",\"):\n        try:\n            total += int(part.strip())\n        except ValueError:\n            return (\"err\", f\"Invalid integer: {part!r}\")\n    return (\"ok\", total)"
+        }
+      ]
+    },
+    {
+      "task_id": "t07_word_freq",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 33,
+          "thought_tokens": 340,
+          "tokens_estimated": false,
+          "latency_s": 2.457,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import Counter\n\n\ndef word_freq(words: list[str]) -> dict[str, int]:\n    return dict(Counter(words))"
+        }
+      ]
+    },
+    {
+      "task_id": "t08_struct_area",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 130,
+          "thought_tokens": 629,
+          "tokens_estimated": false,
+          "latency_s": 3.891,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def shape_area(shape: tuple[str, float | tuple[float, float]]) -> float:\n    pi = 3.14159265\n    kind, dims = shape\n    if kind == 'circle':\n        return float(pi * dims * dims)\n    if kind == 'rect':\n        w, h = dims\n        return float(w * h)\n    if kind == 'tri':\n        b, h = dims\n        return float(0.5 * b * h)\n    raise ValueError(f\"Unknown shape: {kind}\")"
+        }
+      ]
+    },
+    {
+      "task_id": "t09_collatz_steps",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 84,
+          "thought_tokens": 98,
+          "tokens_estimated": false,
+          "latency_s": 1.532,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def collatz_steps(n: int) -> int:\n    if n <= 1:\n        return 0\n    steps = 0\n    while n > 1:\n        if n % 2 == 0:\n            n //= 2\n        else:\n            n = 3 * n + 1\n        steps += 1\n    return steps"
+        }
+      ]
+    },
+    {
+      "task_id": "t10_filter_log_io",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 103,
+          "thought_tokens": 555,
+          "tokens_estimated": false,
+          "latency_s": 3.174,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "import sys\n\n\ndef filter_log_io(items: list[str]) -> int:\n    count = 0\n    for item in items:\n        try:\n            value = int(item)\n        except ValueError as exc:\n            print(f\"Invalid integer {item!r}: {exc}\", file=sys.stderr)\n        else:\n            if value > 0:\n                print(item)\n                count += 1\n    return count"
+        }
+      ]
+    },
+    {
+      "task_id": "t01_clamp_int",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 91,
+          "thought_tokens": 291,
+          "tokens_estimated": false,
+          "latency_s": 2.249,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:i a1:i a2:i) -> i {\nb0:\nr0 = <i a0 a1\nbr r0 b1 b2\nb1:\nret a1\nb2:\nr1 = >i a0 a2\nbr r1 b3 b4\nb3:\nret a2\nb4:\nret a0\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t02_factorial",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 102,
+          "thought_tokens": 892,
+          "tokens_estimated": false,
+          "latency_s": 4.199,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:i) -> i {\nb0:\njmp b1(a0 1)\nb1(r0:i r1:i):\nr2 = <=i r0 1\nbr r2 b3 b2\nb2:\nr3 = *i r1 r0\nr4 = -i r0 1\njmp b1(r4 r3)\nb3:\nret r1\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t03_sum_even_squares",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 177,
+          "thought_tokens": 728,
+          "tokens_estimated": false,
+          "latency_s": 3.788,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:[i]) -> i {\nb0:\nr0 = std.fil(f1 a0)\nr1 = std.map(f2 r0)\nr2 = std.red(f3 r1 0)\nret r2\n}\nF f1 (a0:i) -> b {\nb0:\nr0 = %i a0 2\nr1 = ==i r0 0\nret r1\n}\nF f2 (a0:i) -> i {\nb0:\nr0 = *i a0 a0\nret r0\n}\nF f3 (a0:i a1:i) -> i {\nb0:\nr0 = +i a0 a1\nret r0\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t04_safe_div",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 104,
+          "thought_tokens": 595,
+          "tokens_estimated": false,
+          "latency_s": 3.579,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:i a1:i) -> res<i s> {\nb0:\nr0 = ==i a1 0\nbr r0 b1 b2\nb1:\nr1 = new res<i s>.1(\"div_by_zero\")\nret r1\nb2:\nr2 = /i a0 a1\nr3 = new res<i s>.0(r2)\nret r3\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t05_list_max",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 279,
+          "thought_tokens": 1467,
+          "tokens_estimated": false,
+          "latency_s": 6.767,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:[i]) -> opt<i> {\nb0:\nr0 = std.len(a0)\nr1 = ==i r0 0\nbr r1 b1 b2\nb1:\nr2 = new opt<i>.0()\nret r2\nb2:\nr3 = std.list_get(a0 0)\nmatch r3 { 0:b1 1:b3 }\nb3(r4:i):\njmp b4(1 r4)\nb4(r5:i r6:i):\nr7 = <i r5 r0\nbr r7 b5 b6\nb5:\nr8 = std.list_get(a0 r5)\nmatch r8 { 0:b6 1:b7 }\nb6:\nr12 = new opt<i>.1(r6)\nret r12\nb7(r9:i):\nr10 = >i r9 r6\nr11 = +i r5 1\nbr r10 b8 b9\nb8:\njmp b4(r11 r9)\nb9:\njmp b4(r11 r6)\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t06_parse_sum_csv",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 261,
+          "thought_tokens": 3682,
+          "tokens_estimated": false,
+          "latency_s": 15.244,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:s) -> res<i s> {\nb0:\nr0 = ==s a0 \"\"\nbr r0 b1 b2\nb1:\nr1 = new res<i s>.0(0)\nret r1\nb2:\nr2 = std.str_split(a0 \",\")\nr3 = new res<i s>.0(0)\nr4 = std.red(f1 r2 r3)\nret r4\n}\nF f1 (a0:res<i s> a1:s) -> res<i s> {\nb0:\nmatch a0 { 0:b1 1:b2 }\nb1(r0:i):\nr1 = std.parse_int(a1)\nmatch r1 { 0:b3 1:b4 }\nb2(r2:s):\nret a0\nb3(r3:i):\nr4 = +i r0 r3\nr5 = new res<i s>.0(r4)\nret r5\nb4(r6:s):\nret r1\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t07_word_freq",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 178,
+          "thought_tokens": 1468,
+          "tokens_estimated": false,
+          "latency_s": 6.753,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:[s]) -> {s:i} {\nb0:\nr0 = new {s:i}()\nr1 = std.red(f1 a0 r0)\nret r1\n}\nF f1 (a0:{s:i} a1:s) -> {s:i} {\nb0:\nr0 = std.map_get(a0 a1)\nmatch r0 { 0:b1 1:b2 }\nb1:\nr1 = std.map_set(a0 a1 1)\nret r1\nb2(r2:i):\nr3 = +i r2 1\nr4 = std.map_set(a0 a1 r3)\nret r4\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t08_struct_area",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 197,
+          "thought_tokens": 618,
+          "tokens_estimated": false,
+          "latency_s": 3.786,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "T t0 { f f }\nE t1 { 0:(f) 1:(t0) 2:(f f) }\nF f0 (a0:t1) -> f {\nb0:\nmatch a0 { 0:b1 1:b2 2:b3 }\nb1(r0:f):\nr1 = *f 3.14159265 r0\nr2 = *f r1 r0\nret r2\nb2(r3:t0):\nr4 = get r3.0\nr5 = get r3.1\nr6 = *f r4 r5\nret r6\nb3(r7:f r8:f):\nr9 = *f 0.5 r7\nr10 = *f r9 r8\nret r10\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t09_collatz_steps",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 178,
+          "thought_tokens": 608,
+          "tokens_estimated": false,
+          "latency_s": 3.686,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:i) -> i {\nb0:\njmp b1(a0 0)\nb1(r0:i r1:i):\nr2 = <=i r0 1\nbr r2 b2 b3\nb2:\nret r1\nb3:\nr3 = %i r0 2\nr4 = ==i r3 0\nbr r4 b4 b5\nb4:\nr5 = /i r0 2\nr6 = +i r1 1\njmp b1(r5 r6)\nb5:\nr7 = *i 3 r0\nr8 = +i r7 1\nr9 = +i r1 1\njmp b1(r8 r9)\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "t10_filter_log_io",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 304,
+          "thought_tokens": 1645,
+          "tokens_estimated": false,
+          "latency_s": 7.208,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:[s]) -> i {\nb0:\nr0 = std.len(a0)\njmp b1(0 0)\nb1(r1:i r2:i):\nr3 = <i r1 r0\nbr r3 b2 b3\nb2:\nr4 = std.list_get(a0 r1)\nmatch r4 { 0:b4 1:b5 }\nb4:\njmp b3\nb5(r5:s):\nr6 = std.parse_int(r5)\nmatch r6 { 0:b6 1:b7 }\nb6(r7:i):\nr8 = >i r7 0\nbr r8 b8 b9\nb8:\nr9 = ext io.print(r5)\nr10 = +i r2 1\njmp b10(r10)\nb9:\njmp b10(r2)\nb7(r11:s):\nr12 = ext io.eprint(r11)\njmp b10(r2)\nb10(r13:i):\nr14 = +i r1 1\njmp b1(r14 r13)\nb3:\nret r2\n}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,484 @@
+{
+  "backend": "mock",
+  "model": "",
+  "grammar": true,
+  "repair_rounds": 2,
+  "summaries": [
+    {
+      "mode": "python",
+      "tasks": 6,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 100.0,
+      "pass_final_pct": 100.0,
+      "avg_tokens_attempt1": 423.7,
+      "avg_thought_tokens_attempt1": 0.0,
+      "avg_tokens_total": 423.7,
+      "tokens_estimated": true,
+      "avg_latency_s": 0.0,
+      "attempt1_errors": {}
+    },
+    {
+      "mode": "lir3",
+      "tasks": 6,
+      "parse_ok_pct": 0.0,
+      "verify_ok_pct": 0.0,
+      "pass_at_1_pct": 0.0,
+      "pass_final_pct": 0.0,
+      "avg_tokens_attempt1": 423.7,
+      "avg_thought_tokens_attempt1": 0.0,
+      "avg_tokens_total": 1271.0,
+      "tokens_estimated": true,
+      "avg_latency_s": 0.0,
+      "attempt1_errors": {
+        "PARSE": 6
+      }
+    }
+  ],
+  "results": [
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 495,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack: list[int] = []\n    pc = 0\n    steps = 0\n    n = len(prog)\n    while True:\n        if pc < 0 or pc >= n:\n            return (\"err\", \"pc_oob\")\n        if steps >= 50:\n            return (\"err\", \"step_limit\")\n        steps += 1\n        ins = prog[pc]\n        op = ins[0]\n        if op == \"PUSH\":\n            stack.append(ins[1])  # type: ignore[misc]\n            pc += 1\n        elif op == \"ADD\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a + b)\n            pc += 1\n        elif op == \"SUB\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a - b)\n            pc += 1\n        elif op == \"DIV\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            if b == 0:\n                return (\"err\", \"div_by_zero\")\n            q = abs(a) // abs(b)\n            stack.append(-q if (a < 0) ^ (b < 0) else q)\n            pc += 1\n        elif op == \"DUP\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            stack.append(stack[-1])\n            pc += 1\n        elif op == \"SWAP\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n            pc += 1\n        elif op == \"JMP\":\n            pc += ins[1]  # type: ignore[misc]\n        elif op == \"JZ\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            cond = stack.pop()\n            pc = pc + ins[1] if cond == 0 else pc + 1  # type: ignore[misc]\n        elif op == \"HALT\":\n            if not stack:\n                return (\"err\", \"empty_stack\")\n            return (\"ok\", stack[-1])\n        else:\n            return (\"err\", f\"unknown op: {op}\")"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 350,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == \"\":\n        return (\"ok\", [])\n    fields: list[str] = []\n    cur: list[str] = []\n    state = \"START\"  # START | UNQUOTED | IN_QUOTE | AFTER_QUOTE\n    for ch in line:\n        if state == \"START\":\n            if ch == '\"':\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\")\n            else:\n                cur.append(ch)\n                state = \"UNQUOTED\"\n        elif state == \"UNQUOTED\":\n            if ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            elif ch == '\"':\n                return (\"err\", \"unexpected quote in unquoted field\")\n            else:\n                cur.append(ch)\n        elif state == \"IN_QUOTE\":\n            if ch == '\"':\n                state = \"AFTER_QUOTE\"\n            else:\n                cur.append(ch)\n        else:  # AFTER_QUOTE\n            if ch == '\"':\n                cur.append('\"')\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            else:\n                return (\"err\", \"unexpected char after closing quote\")\n    if state == \"IN_QUOTE\":\n        return (\"err\", \"unclosed quote\")\n    fields.append(\"\".join(cur))\n    return (\"ok\", fields)"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 449,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def _parse_ver(s: str) -> tuple[int, int, int] | None:\n    parts = s.split(\".\")\n    if len(parts) != 3:\n        return None\n    nums: list[int] = []\n    for p in parts:\n        if not p or not all(\"0\" <= c <= \"9\" for c in p):\n            return None\n        if len(p) > 1 and p[0] == \"0\":\n            return None\n        nums.append(int(p))\n    return (nums[0], nums[1], nums[2])\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    v = _parse_ver(version)\n    if v is None:\n        return (\"err\", \"invalid version\")\n    if constraints == \"\":\n        return (\"err\", \"empty constraints\")\n    clauses = constraints.split(\",\")\n    for cl in clauses:\n        if cl == \"\":\n            return (\"err\", \"empty clause\")\n        if cl.startswith(\">=\"):\n            op, rest = \">=\", cl[2:]\n        elif cl.startswith(\"<=\"):\n            op, rest = \"<=\", cl[2:]\n        elif cl[0] in (\">\", \"<\", \"=\", \"^\", \"~\"):\n            op, rest = cl[0], cl[1:]\n        else:\n            op, rest = \"=\", cl\n        t = _parse_ver(rest)\n        if t is None:\n            return (\"err\", f\"invalid constraint version: {cl}\")\n        if op == \">=\":\n            ok_c = v >= t\n        elif op == \"<=\":\n            ok_c = v <= t\n        elif op == \">\":\n            ok_c = v > t\n        elif op == \"<\":\n            ok_c = v < t\n        elif op == \"=\":\n            ok_c = v == t\n        elif op == \"~\":\n            upper = (t[0], t[1] + 1, 0)\n            ok_c = t <= v < upper\n        else:  # \"^\"\n            if t[0] > 0:\n                upper = (t[0] + 1, 0, 0)\n            elif t[1] > 0:\n                upper = (0, t[1] + 1, 0)\n            else:\n                upper = (0, 0, t[2] + 1)\n            ok_c = t <= v < upper\n        if not ok_c:\n            return (\"ok\", False)\n    return (\"ok\", True)"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 731,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    n = len(expr)\n    pos = 0\n\n    def skip_ws() -> None:\n        nonlocal pos\n        while pos < n and expr[pos] == \" \":\n            pos += 1\n\n    def parse_expr() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_term()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"+\", \"-\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_term()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                val = val + rhs if op == \"+\" else val - rhs\n            else:\n                break\n        return True, val\n\n    def parse_term() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_unary()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"*\", \"/\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_unary()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                if op == \"*\":\n                    val = val * rhs\n                else:\n                    if rhs == 0:\n                        return False, \"div_by_zero\"\n                    q = abs(val) // abs(rhs)\n                    val = -q if (val < 0) ^ (rhs < 0) else q\n            else:\n                break\n        return True, val\n\n    def parse_unary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos < n and expr[pos] == \"-\":\n            pos += 1\n            ok_v, val = parse_unary()\n            if not ok_v:\n                return False, val\n            assert isinstance(val, int)\n            return True, -val\n        return parse_primary()\n\n    def parse_primary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos >= n:\n            return False, \"unexpected end\"\n        if expr[pos] == \"(\":\n            pos += 1\n            ok_v, val = parse_expr()\n            if not ok_v:\n                return False, val\n            skip_ws()\n            if pos >= n or expr[pos] != \")\":\n                return False, \"missing closing paren\"\n            pos += 1\n            return True, val\n        if \"0\" <= expr[pos] <= \"9\":\n            start = pos\n            while pos < n and \"0\" <= expr[pos] <= \"9\":\n                pos += 1\n            return True, int(expr[start:pos])\n        return False, f\"unexpected char: {expr[pos]}\"\n\n    ok_res, val = parse_expr()\n    if not ok_res:\n        return (\"err\", str(val))\n    skip_ws()\n    if pos != n:\n        return (\"err\", \"trailing tokens\")\n    assert isinstance(val, int)\n    return (\"ok\", val)"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 287,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import deque\n\ndef dag_longest_path(n: int, edges: list[tuple[int, int, int]], start: int, goal: int) -> tuple[str, int | None | str]:\n    if n <= 0 or not (0 <= start < n) or not (0 <= goal < n):\n        return (\"err\", \"invalid_node\")\n    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]\n    indeg = [0] * n\n    for u, v, w in edges:\n        if not (0 <= u < n) or not (0 <= v < n):\n            return (\"err\", \"invalid_edge\")\n        adj[u].append((v, w))\n        indeg[v] += 1\n\n    q: deque[int] = deque(i for i in range(n) if indeg[i] == 0)\n    topo: list[int] = []\n    while q:\n        u = q.popleft()\n        topo.append(u)\n        for v, _ in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n\n    if len(topo) != n:\n        return (\"err\", \"cycle\")\n\n    dist: list[int | None] = [None] * n\n    dist[start] = 0\n    for u in topo:\n        du = dist[u]\n        if du is None:\n            continue\n        for v, w in adj[u]:\n            cand = du + w\n            dv = dist[v]\n            if dv is None or cand > dv:\n                dist[v] = cand\n    return (\"ok\", dist[goal])"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 230,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import OrderedDict\n\ndef lru_sim(cap: int, ops: list[tuple[str, int] | tuple[str, int, int]]) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return (\"err\", \"invalid_capacity\")\n    cache: OrderedDict[int, int] = OrderedDict()\n    out: list[int | None] = []\n    for op in ops:\n        kind = op[0]\n        if kind == \"GET\":\n            k = op[1]\n            if k in cache:\n                cache.move_to_end(k)\n                out.append(cache[k])\n            else:\n                out.append(None)\n        elif kind == \"PUT\":\n            k, v = op[1], op[2]  # type: ignore[misc]\n            if k in cache:\n                cache.move_to_end(k)\n                cache[k] = v\n            else:\n                if len(cache) >= cap:\n                    cache.popitem(last=False)\n                cache[k] = v\n        elif kind == \"DEL\":\n            cache.pop(op[1], None)\n    return (\"ok\", out)"
+        }
+      ]
+    },
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 495,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:40] Unerwartetes Zeichen bei '| tuple[str]'",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack: list[int] = []\n    pc = 0\n    steps = 0\n    n = len(prog)\n    while True:\n        if pc < 0 or pc >= n:\n            return (\"err\", \"pc_oob\")\n        if steps >= 50:\n            return (\"err\", \"step_limit\")\n        steps += 1\n        ins = prog[pc]\n        op = ins[0]\n        if op == \"PUSH\":\n            stack.append(ins[1])  # type: ignore[misc]\n            pc += 1\n        elif op == \"ADD\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a + b)\n            pc += 1\n        elif op == \"SUB\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a - b)\n            pc += 1\n        elif op == \"DIV\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            if b == 0:\n                return (\"err\", \"div_by_zero\")\n            q = abs(a) // abs(b)\n            stack.append(-q if (a < 0) ^ (b < 0) else q)\n            pc += 1\n        elif op == \"DUP\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            stack.append(stack[-1])\n            pc += 1\n        elif op == \"SWAP\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n            pc += 1\n        elif op == \"JMP\":\n            pc += ins[1]  # type: ignore[misc]\n        elif op == \"JZ\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            cond = stack.pop()\n            pc = pc + ins[1] if cond == 0 else pc + 1  # type: ignore[misc]\n        elif op == \"HALT\":\n            if not stack:\n                return (\"err\", \"empty_stack\")\n            return (\"ok\", stack[-1])\n        else:\n            return (\"err\", f\"unknown op: {op}\")"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 495,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:40] Unerwartetes Zeichen bei '| tuple[str]'",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack: list[int] = []\n    pc = 0\n    steps = 0\n    n = len(prog)\n    while True:\n        if pc < 0 or pc >= n:\n            return (\"err\", \"pc_oob\")\n        if steps >= 50:\n            return (\"err\", \"step_limit\")\n        steps += 1\n        ins = prog[pc]\n        op = ins[0]\n        if op == \"PUSH\":\n            stack.append(ins[1])  # type: ignore[misc]\n            pc += 1\n        elif op == \"ADD\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a + b)\n            pc += 1\n        elif op == \"SUB\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a - b)\n            pc += 1\n        elif op == \"DIV\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            if b == 0:\n                return (\"err\", \"div_by_zero\")\n            q = abs(a) // abs(b)\n            stack.append(-q if (a < 0) ^ (b < 0) else q)\n            pc += 1\n        elif op == \"DUP\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            stack.append(stack[-1])\n            pc += 1\n        elif op == \"SWAP\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n            pc += 1\n        elif op == \"JMP\":\n            pc += ins[1]  # type: ignore[misc]\n        elif op == \"JZ\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            cond = stack.pop()\n            pc = pc + ins[1] if cond == 0 else pc + 1  # type: ignore[misc]\n        elif op == \"HALT\":\n            if not stack:\n                return (\"err\", \"empty_stack\")\n            return (\"ok\", stack[-1])\n        else:\n            return (\"err\", f\"unknown op: {op}\")"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 495,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:40] Unerwartetes Zeichen bei '| tuple[str]'",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack: list[int] = []\n    pc = 0\n    steps = 0\n    n = len(prog)\n    while True:\n        if pc < 0 or pc >= n:\n            return (\"err\", \"pc_oob\")\n        if steps >= 50:\n            return (\"err\", \"step_limit\")\n        steps += 1\n        ins = prog[pc]\n        op = ins[0]\n        if op == \"PUSH\":\n            stack.append(ins[1])  # type: ignore[misc]\n            pc += 1\n        elif op == \"ADD\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a + b)\n            pc += 1\n        elif op == \"SUB\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            stack.append(a - b)\n            pc += 1\n        elif op == \"DIV\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            b, a = stack.pop(), stack.pop()\n            if b == 0:\n                return (\"err\", \"div_by_zero\")\n            q = abs(a) // abs(b)\n            stack.append(-q if (a < 0) ^ (b < 0) else q)\n            pc += 1\n        elif op == \"DUP\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            stack.append(stack[-1])\n            pc += 1\n        elif op == \"SWAP\":\n            if len(stack) < 2:\n                return (\"err\", \"underflow\")\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n            pc += 1\n        elif op == \"JMP\":\n            pc += ins[1]  # type: ignore[misc]\n        elif op == \"JZ\":\n            if not stack:\n                return (\"err\", \"underflow\")\n            cond = stack.pop()\n            pc = pc + ins[1] if cond == 0 else pc + 1  # type: ignore[misc]\n        elif op == \"HALT\":\n            if not stack:\n                return (\"err\", \"empty_stack\")\n            return (\"ok\", stack[-1])\n        else:\n            return (\"err\", f\"unknown op: {op}\")"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 350,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:55] Unerwartetes Zeichen bei '| str]:'",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == \"\":\n        return (\"ok\", [])\n    fields: list[str] = []\n    cur: list[str] = []\n    state = \"START\"  # START | UNQUOTED | IN_QUOTE | AFTER_QUOTE\n    for ch in line:\n        if state == \"START\":\n            if ch == '\"':\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\")\n            else:\n                cur.append(ch)\n                state = \"UNQUOTED\"\n        elif state == \"UNQUOTED\":\n            if ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            elif ch == '\"':\n                return (\"err\", \"unexpected quote in unquoted field\")\n            else:\n                cur.append(ch)\n        elif state == \"IN_QUOTE\":\n            if ch == '\"':\n                state = \"AFTER_QUOTE\"\n            else:\n                cur.append(ch)\n        else:  # AFTER_QUOTE\n            if ch == '\"':\n                cur.append('\"')\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            else:\n                return (\"err\", \"unexpected char after closing quote\")\n    if state == \"IN_QUOTE\":\n        return (\"err\", \"unclosed quote\")\n    fields.append(\"\".join(cur))\n    return (\"ok\", fields)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 350,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:55] Unerwartetes Zeichen bei '| str]:'",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == \"\":\n        return (\"ok\", [])\n    fields: list[str] = []\n    cur: list[str] = []\n    state = \"START\"  # START | UNQUOTED | IN_QUOTE | AFTER_QUOTE\n    for ch in line:\n        if state == \"START\":\n            if ch == '\"':\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\")\n            else:\n                cur.append(ch)\n                state = \"UNQUOTED\"\n        elif state == \"UNQUOTED\":\n            if ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            elif ch == '\"':\n                return (\"err\", \"unexpected quote in unquoted field\")\n            else:\n                cur.append(ch)\n        elif state == \"IN_QUOTE\":\n            if ch == '\"':\n                state = \"AFTER_QUOTE\"\n            else:\n                cur.append(ch)\n        else:  # AFTER_QUOTE\n            if ch == '\"':\n                cur.append('\"')\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            else:\n                return (\"err\", \"unexpected char after closing quote\")\n    if state == \"IN_QUOTE\":\n        return (\"err\", \"unclosed quote\")\n    fields.append(\"\".join(cur))\n    return (\"ok\", fields)"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 350,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:55] Unerwartetes Zeichen bei '| str]:'",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == \"\":\n        return (\"ok\", [])\n    fields: list[str] = []\n    cur: list[str] = []\n    state = \"START\"  # START | UNQUOTED | IN_QUOTE | AFTER_QUOTE\n    for ch in line:\n        if state == \"START\":\n            if ch == '\"':\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\")\n            else:\n                cur.append(ch)\n                state = \"UNQUOTED\"\n        elif state == \"UNQUOTED\":\n            if ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            elif ch == '\"':\n                return (\"err\", \"unexpected quote in unquoted field\")\n            else:\n                cur.append(ch)\n        elif state == \"IN_QUOTE\":\n            if ch == '\"':\n                state = \"AFTER_QUOTE\"\n            else:\n                cur.append(ch)\n        else:  # AFTER_QUOTE\n            if ch == '\"':\n                cur.append('\"')\n                state = \"IN_QUOTE\"\n            elif ch == \",\":\n                fields.append(\"\".join(cur))\n                cur = []\n                state = \"START\"\n            else:\n                return (\"err\", \"unexpected char after closing quote\")\n    if state == \"IN_QUOTE\":\n        return (\"err\", \"unclosed quote\")\n    fields.append(\"\".join(cur))\n    return (\"ok\", fields)"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 449,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:48] Unerwartetes Zeichen bei '| None:'",
+          "code": "def _parse_ver(s: str) -> tuple[int, int, int] | None:\n    parts = s.split(\".\")\n    if len(parts) != 3:\n        return None\n    nums: list[int] = []\n    for p in parts:\n        if not p or not all(\"0\" <= c <= \"9\" for c in p):\n            return None\n        if len(p) > 1 and p[0] == \"0\":\n            return None\n        nums.append(int(p))\n    return (nums[0], nums[1], nums[2])\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    v = _parse_ver(version)\n    if v is None:\n        return (\"err\", \"invalid version\")\n    if constraints == \"\":\n        return (\"err\", \"empty constraints\")\n    clauses = constraints.split(\",\")\n    for cl in clauses:\n        if cl == \"\":\n            return (\"err\", \"empty clause\")\n        if cl.startswith(\">=\"):\n            op, rest = \">=\", cl[2:]\n        elif cl.startswith(\"<=\"):\n            op, rest = \"<=\", cl[2:]\n        elif cl[0] in (\">\", \"<\", \"=\", \"^\", \"~\"):\n            op, rest = cl[0], cl[1:]\n        else:\n            op, rest = \"=\", cl\n        t = _parse_ver(rest)\n        if t is None:\n            return (\"err\", f\"invalid constraint version: {cl}\")\n        if op == \">=\":\n            ok_c = v >= t\n        elif op == \"<=\":\n            ok_c = v <= t\n        elif op == \">\":\n            ok_c = v > t\n        elif op == \"<\":\n            ok_c = v < t\n        elif op == \"=\":\n            ok_c = v == t\n        elif op == \"~\":\n            upper = (t[0], t[1] + 1, 0)\n            ok_c = t <= v < upper\n        else:  # \"^\"\n            if t[0] > 0:\n                upper = (t[0] + 1, 0, 0)\n            elif t[1] > 0:\n                upper = (0, t[1] + 1, 0)\n            else:\n                upper = (0, 0, t[2] + 1)\n            ok_c = t <= v < upper\n        if not ok_c:\n            return (\"ok\", False)\n    return (\"ok\", True)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 449,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:48] Unerwartetes Zeichen bei '| None:'",
+          "code": "def _parse_ver(s: str) -> tuple[int, int, int] | None:\n    parts = s.split(\".\")\n    if len(parts) != 3:\n        return None\n    nums: list[int] = []\n    for p in parts:\n        if not p or not all(\"0\" <= c <= \"9\" for c in p):\n            return None\n        if len(p) > 1 and p[0] == \"0\":\n            return None\n        nums.append(int(p))\n    return (nums[0], nums[1], nums[2])\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    v = _parse_ver(version)\n    if v is None:\n        return (\"err\", \"invalid version\")\n    if constraints == \"\":\n        return (\"err\", \"empty constraints\")\n    clauses = constraints.split(\",\")\n    for cl in clauses:\n        if cl == \"\":\n            return (\"err\", \"empty clause\")\n        if cl.startswith(\">=\"):\n            op, rest = \">=\", cl[2:]\n        elif cl.startswith(\"<=\"):\n            op, rest = \"<=\", cl[2:]\n        elif cl[0] in (\">\", \"<\", \"=\", \"^\", \"~\"):\n            op, rest = cl[0], cl[1:]\n        else:\n            op, rest = \"=\", cl\n        t = _parse_ver(rest)\n        if t is None:\n            return (\"err\", f\"invalid constraint version: {cl}\")\n        if op == \">=\":\n            ok_c = v >= t\n        elif op == \"<=\":\n            ok_c = v <= t\n        elif op == \">\":\n            ok_c = v > t\n        elif op == \"<\":\n            ok_c = v < t\n        elif op == \"=\":\n            ok_c = v == t\n        elif op == \"~\":\n            upper = (t[0], t[1] + 1, 0)\n            ok_c = t <= v < upper\n        else:  # \"^\"\n            if t[0] > 0:\n                upper = (t[0] + 1, 0, 0)\n            elif t[1] > 0:\n                upper = (0, t[1] + 1, 0)\n            else:\n                upper = (0, 0, t[2] + 1)\n            ok_c = t <= v < upper\n        if not ok_c:\n            return (\"ok\", False)\n    return (\"ok\", True)"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 449,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:48] Unerwartetes Zeichen bei '| None:'",
+          "code": "def _parse_ver(s: str) -> tuple[int, int, int] | None:\n    parts = s.split(\".\")\n    if len(parts) != 3:\n        return None\n    nums: list[int] = []\n    for p in parts:\n        if not p or not all(\"0\" <= c <= \"9\" for c in p):\n            return None\n        if len(p) > 1 and p[0] == \"0\":\n            return None\n        nums.append(int(p))\n    return (nums[0], nums[1], nums[2])\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    v = _parse_ver(version)\n    if v is None:\n        return (\"err\", \"invalid version\")\n    if constraints == \"\":\n        return (\"err\", \"empty constraints\")\n    clauses = constraints.split(\",\")\n    for cl in clauses:\n        if cl == \"\":\n            return (\"err\", \"empty clause\")\n        if cl.startswith(\">=\"):\n            op, rest = \">=\", cl[2:]\n        elif cl.startswith(\"<=\"):\n            op, rest = \"<=\", cl[2:]\n        elif cl[0] in (\">\", \"<\", \"=\", \"^\", \"~\"):\n            op, rest = cl[0], cl[1:]\n        else:\n            op, rest = \"=\", cl\n        t = _parse_ver(rest)\n        if t is None:\n            return (\"err\", f\"invalid constraint version: {cl}\")\n        if op == \">=\":\n            ok_c = v >= t\n        elif op == \"<=\":\n            ok_c = v <= t\n        elif op == \">\":\n            ok_c = v > t\n        elif op == \"<\":\n            ok_c = v < t\n        elif op == \"=\":\n            ok_c = v == t\n        elif op == \"~\":\n            upper = (t[0], t[1] + 1, 0)\n            ok_c = t <= v < upper\n        else:  # \"^\"\n            if t[0] > 0:\n                upper = (t[0] + 1, 0, 0)\n            elif t[1] > 0:\n                upper = (0, t[1] + 1, 0)\n            else:\n                upper = (0, 0, t[2] + 1)\n            ok_c = t <= v < upper\n        if not ok_c:\n            return (\"ok\", False)\n    return (\"ok\", True)"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 731,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:44] Unerwartetes Zeichen bei '| str]:'",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    n = len(expr)\n    pos = 0\n\n    def skip_ws() -> None:\n        nonlocal pos\n        while pos < n and expr[pos] == \" \":\n            pos += 1\n\n    def parse_expr() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_term()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"+\", \"-\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_term()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                val = val + rhs if op == \"+\" else val - rhs\n            else:\n                break\n        return True, val\n\n    def parse_term() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_unary()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"*\", \"/\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_unary()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                if op == \"*\":\n                    val = val * rhs\n                else:\n                    if rhs == 0:\n                        return False, \"div_by_zero\"\n                    q = abs(val) // abs(rhs)\n                    val = -q if (val < 0) ^ (rhs < 0) else q\n            else:\n                break\n        return True, val\n\n    def parse_unary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos < n and expr[pos] == \"-\":\n            pos += 1\n            ok_v, val = parse_unary()\n            if not ok_v:\n                return False, val\n            assert isinstance(val, int)\n            return True, -val\n        return parse_primary()\n\n    def parse_primary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos >= n:\n            return False, \"unexpected end\"\n        if expr[pos] == \"(\":\n            pos += 1\n            ok_v, val = parse_expr()\n            if not ok_v:\n                return False, val\n            skip_ws()\n            if pos >= n or expr[pos] != \")\":\n                return False, \"missing closing paren\"\n            pos += 1\n            return True, val\n        if \"0\" <= expr[pos] <= \"9\":\n            start = pos\n            while pos < n and \"0\" <= expr[pos] <= \"9\":\n                pos += 1\n            return True, int(expr[start:pos])\n        return False, f\"unexpected char: {expr[pos]}\"\n\n    ok_res, val = parse_expr()\n    if not ok_res:\n        return (\"err\", str(val))\n    skip_ws()\n    if pos != n:\n        return (\"err\", \"trailing tokens\")\n    assert isinstance(val, int)\n    return (\"ok\", val)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 731,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:44] Unerwartetes Zeichen bei '| str]:'",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    n = len(expr)\n    pos = 0\n\n    def skip_ws() -> None:\n        nonlocal pos\n        while pos < n and expr[pos] == \" \":\n            pos += 1\n\n    def parse_expr() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_term()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"+\", \"-\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_term()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                val = val + rhs if op == \"+\" else val - rhs\n            else:\n                break\n        return True, val\n\n    def parse_term() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_unary()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"*\", \"/\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_unary()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                if op == \"*\":\n                    val = val * rhs\n                else:\n                    if rhs == 0:\n                        return False, \"div_by_zero\"\n                    q = abs(val) // abs(rhs)\n                    val = -q if (val < 0) ^ (rhs < 0) else q\n            else:\n                break\n        return True, val\n\n    def parse_unary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos < n and expr[pos] == \"-\":\n            pos += 1\n            ok_v, val = parse_unary()\n            if not ok_v:\n                return False, val\n            assert isinstance(val, int)\n            return True, -val\n        return parse_primary()\n\n    def parse_primary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos >= n:\n            return False, \"unexpected end\"\n        if expr[pos] == \"(\":\n            pos += 1\n            ok_v, val = parse_expr()\n            if not ok_v:\n                return False, val\n            skip_ws()\n            if pos >= n or expr[pos] != \")\":\n                return False, \"missing closing paren\"\n            pos += 1\n            return True, val\n        if \"0\" <= expr[pos] <= \"9\":\n            start = pos\n            while pos < n and \"0\" <= expr[pos] <= \"9\":\n                pos += 1\n            return True, int(expr[start:pos])\n        return False, f\"unexpected char: {expr[pos]}\"\n\n    ok_res, val = parse_expr()\n    if not ok_res:\n        return (\"err\", str(val))\n    skip_ws()\n    if pos != n:\n        return (\"err\", \"trailing tokens\")\n    assert isinstance(val, int)\n    return (\"ok\", val)"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 731,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:44] Unerwartetes Zeichen bei '| str]:'",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    n = len(expr)\n    pos = 0\n\n    def skip_ws() -> None:\n        nonlocal pos\n        while pos < n and expr[pos] == \" \":\n            pos += 1\n\n    def parse_expr() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_term()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"+\", \"-\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_term()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                val = val + rhs if op == \"+\" else val - rhs\n            else:\n                break\n        return True, val\n\n    def parse_term() -> tuple[bool, int | str]:\n        nonlocal pos\n        ok_l, val = parse_unary()\n        if not ok_l:\n            return False, val\n        assert isinstance(val, int)\n        while True:\n            skip_ws()\n            if pos < n and expr[pos] in (\"*\", \"/\"):\n                op = expr[pos]\n                pos += 1\n                ok_r, rhs = parse_unary()\n                if not ok_r:\n                    return False, rhs\n                assert isinstance(rhs, int)\n                if op == \"*\":\n                    val = val * rhs\n                else:\n                    if rhs == 0:\n                        return False, \"div_by_zero\"\n                    q = abs(val) // abs(rhs)\n                    val = -q if (val < 0) ^ (rhs < 0) else q\n            else:\n                break\n        return True, val\n\n    def parse_unary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos < n and expr[pos] == \"-\":\n            pos += 1\n            ok_v, val = parse_unary()\n            if not ok_v:\n                return False, val\n            assert isinstance(val, int)\n            return True, -val\n        return parse_primary()\n\n    def parse_primary() -> tuple[bool, int | str]:\n        nonlocal pos\n        skip_ws()\n        if pos >= n:\n            return False, \"unexpected end\"\n        if expr[pos] == \"(\":\n            pos += 1\n            ok_v, val = parse_expr()\n            if not ok_v:\n                return False, val\n            skip_ws()\n            if pos >= n or expr[pos] != \")\":\n                return False, \"missing closing paren\"\n            pos += 1\n            return True, val\n        if \"0\" <= expr[pos] <= \"9\":\n            start = pos\n            while pos < n and \"0\" <= expr[pos] <= \"9\":\n                pos += 1\n            return True, int(expr[start:pos])\n        return False, f\"unexpected char: {expr[pos]}\"\n\n    ok_res, val = parse_expr()\n    if not ok_res:\n        return (\"err\", str(val))\n    skip_ws()\n    if pos != n:\n        return (\"err\", \"trailing tokens\")\n    assert isinstance(val, int)\n    return (\"ok\", val)"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 287,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[3:106] Unerwartetes Zeichen bei '| None | str'",
+          "code": "from collections import deque\n\ndef dag_longest_path(n: int, edges: list[tuple[int, int, int]], start: int, goal: int) -> tuple[str, int | None | str]:\n    if n <= 0 or not (0 <= start < n) or not (0 <= goal < n):\n        return (\"err\", \"invalid_node\")\n    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]\n    indeg = [0] * n\n    for u, v, w in edges:\n        if not (0 <= u < n) or not (0 <= v < n):\n            return (\"err\", \"invalid_edge\")\n        adj[u].append((v, w))\n        indeg[v] += 1\n\n    q: deque[int] = deque(i for i in range(n) if indeg[i] == 0)\n    topo: list[int] = []\n    while q:\n        u = q.popleft()\n        topo.append(u)\n        for v, _ in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n\n    if len(topo) != n:\n        return (\"err\", \"cycle\")\n\n    dist: list[int | None] = [None] * n\n    dist[start] = 0\n    for u in topo:\n        du = dist[u]\n        if du is None:\n            continue\n        for v, w in adj[u]:\n            cand = du + w\n            dv = dist[v]\n            if dv is None or cand > dv:\n                dist[v] = cand\n    return (\"ok\", dist[goal])"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 287,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[3:106] Unerwartetes Zeichen bei '| None | str'",
+          "code": "from collections import deque\n\ndef dag_longest_path(n: int, edges: list[tuple[int, int, int]], start: int, goal: int) -> tuple[str, int | None | str]:\n    if n <= 0 or not (0 <= start < n) or not (0 <= goal < n):\n        return (\"err\", \"invalid_node\")\n    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]\n    indeg = [0] * n\n    for u, v, w in edges:\n        if not (0 <= u < n) or not (0 <= v < n):\n            return (\"err\", \"invalid_edge\")\n        adj[u].append((v, w))\n        indeg[v] += 1\n\n    q: deque[int] = deque(i for i in range(n) if indeg[i] == 0)\n    topo: list[int] = []\n    while q:\n        u = q.popleft()\n        topo.append(u)\n        for v, _ in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n\n    if len(topo) != n:\n        return (\"err\", \"cycle\")\n\n    dist: list[int | None] = [None] * n\n    dist[start] = 0\n    for u in topo:\n        du = dist[u]\n        if du is None:\n            continue\n        for v, w in adj[u]:\n            cand = du + w\n            dv = dist[v]\n            if dv is None or cand > dv:\n                dist[v] = cand\n    return (\"ok\", dist[goal])"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 287,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[3:106] Unerwartetes Zeichen bei '| None | str'",
+          "code": "from collections import deque\n\ndef dag_longest_path(n: int, edges: list[tuple[int, int, int]], start: int, goal: int) -> tuple[str, int | None | str]:\n    if n <= 0 or not (0 <= start < n) or not (0 <= goal < n):\n        return (\"err\", \"invalid_node\")\n    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]\n    indeg = [0] * n\n    for u, v, w in edges:\n        if not (0 <= u < n) or not (0 <= v < n):\n            return (\"err\", \"invalid_edge\")\n        adj[u].append((v, w))\n        indeg[v] += 1\n\n    q: deque[int] = deque(i for i in range(n) if indeg[i] == 0)\n    topo: list[int] = []\n    while q:\n        u = q.popleft()\n        topo.append(u)\n        for v, _ in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n\n    if len(topo) != n:\n        return (\"err\", \"cycle\")\n\n    dist: list[int | None] = [None] * n\n    dist[start] = 0\n    for u in topo:\n        du = dist[u]\n        if du is None:\n            continue\n        for v, w in adj[u]:\n            cand = du + w\n            dv = dist[v]\n            if dv is None or cand > dv:\n                dist[v] = cand\n    return (\"ok\", dist[goal])"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "lir3",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 230,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[3:49] Unerwartetes Zeichen bei '| tuple[str,'",
+          "code": "from collections import OrderedDict\n\ndef lru_sim(cap: int, ops: list[tuple[str, int] | tuple[str, int, int]]) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return (\"err\", \"invalid_capacity\")\n    cache: OrderedDict[int, int] = OrderedDict()\n    out: list[int | None] = []\n    for op in ops:\n        kind = op[0]\n        if kind == \"GET\":\n            k = op[1]\n            if k in cache:\n                cache.move_to_end(k)\n                out.append(cache[k])\n            else:\n                out.append(None)\n        elif kind == \"PUT\":\n            k, v = op[1], op[2]  # type: ignore[misc]\n            if k in cache:\n                cache.move_to_end(k)\n                cache[k] = v\n            else:\n                if len(cache) >= cap:\n                    cache.popitem(last=False)\n                cache[k] = v\n        elif kind == \"DEL\":\n            cache.pop(op[1], None)\n    return (\"ok\", out)"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 230,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[3:49] Unerwartetes Zeichen bei '| tuple[str,'",
+          "code": "from collections import OrderedDict\n\ndef lru_sim(cap: int, ops: list[tuple[str, int] | tuple[str, int, int]]) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return (\"err\", \"invalid_capacity\")\n    cache: OrderedDict[int, int] = OrderedDict()\n    out: list[int | None] = []\n    for op in ops:\n        kind = op[0]\n        if kind == \"GET\":\n            k = op[1]\n            if k in cache:\n                cache.move_to_end(k)\n                out.append(cache[k])\n            else:\n                out.append(None)\n        elif kind == \"PUT\":\n            k, v = op[1], op[2]  # type: ignore[misc]\n            if k in cache:\n                cache.move_to_end(k)\n                cache[k] = v\n            else:\n                if len(cache) >= cap:\n                    cache.popitem(last=False)\n                cache[k] = v\n        elif kind == \"DEL\":\n            cache.pop(op[1], None)\n    return (\"ok\", out)"
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 230,
+          "thought_tokens": 0,
+          "latency_s": 0.0,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[3:49] Unerwartetes Zeichen bei '| tuple[str,'",
+          "code": "from collections import OrderedDict\n\ndef lru_sim(cap: int, ops: list[tuple[str, int] | tuple[str, int, int]]) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return (\"err\", \"invalid_capacity\")\n    cache: OrderedDict[int, int] = OrderedDict()\n    out: list[int | None] = []\n    for op in ops:\n        kind = op[0]\n        if kind == \"GET\":\n            k = op[1]\n            if k in cache:\n                cache.move_to_end(k)\n                out.append(cache[k])\n            else:\n                out.append(None)\n        elif kind == \"PUT\":\n            k, v = op[1], op[2]  # type: ignore[misc]\n            if k in cache:\n                cache.move_to_end(k)\n                cache[k] = v\n            else:\n                if len(cache) >= cap:\n                    cache.popitem(last=False)\n                cache[k] = v\n        elif kind == \"DEL\":\n            cache.pop(op[1], None)\n    return (\"ok\", out)"
+        }
+      ]
+    }
+  ]
+}

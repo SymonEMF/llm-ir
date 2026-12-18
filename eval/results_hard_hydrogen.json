@@ -1,0 +1,386 @@
+{
+  "backend": "gemini",
+  "model": "gemini-4-hydrogen",
+  "grammar": false,
+  "repair_rounds": 2,
+  "summaries": [
+    {
+      "mode": "python",
+      "tasks": 6,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 100.0,
+      "pass_final_pct": 100.0,
+      "avg_tokens_attempt1": 579.7,
+      "avg_thought_tokens_attempt1": 1257.5,
+      "avg_tokens_total": 579.7,
+      "tokens_estimated": false,
+      "avg_latency_s": 7.69,
+      "attempt1_errors": {}
+    },
+    {
+      "mode": "lir",
+      "tasks": 6,
+      "parse_ok_pct": 33.3,
+      "verify_ok_pct": 33.3,
+      "pass_at_1_pct": 33.3,
+      "pass_final_pct": 66.7,
+      "avg_tokens_attempt1": 630.3,
+      "avg_thought_tokens_attempt1": 7162.8,
+      "avg_tokens_total": 1312.7,
+      "tokens_estimated": true,
+      "avg_latency_s": 29.43,
+      "attempt1_errors": {
+        "PARSE": 4
+      }
+    }
+  ],
+  "results": [
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 723,
+          "thought_tokens": 1228,
+          "latency_s": 8.788,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def vm_exec(prog: list[tuple[str, int] | tuple[str]]) -> tuple[str, int | str]:\n    stack: list[int] = []\n    pc = 0\n    steps = 0\n    n = len(prog)\n\n    while True:\n        if pc < 0 or pc >= n:\n            return ('err', f'pc out of bounds: {pc}')\n        steps += 1\n        if steps > 50:\n            return ('err', 'instruction limit exceeded')\n\n        instr = prog[pc]\n        if not instr:\n            return ('err', 'empty instruction')\n        op = instr[0]\n\n        if op == 'PUSH':\n            if len(instr) != 2:\n                return ('err', 'invalid PUSH instruction')\n            stack.append(instr[1])\n            pc += 1\n        elif op == 'ADD':\n            if len(stack) < 2:\n                return ('err', 'stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a + b)\n            pc += 1\n        elif op == 'SUB':\n            if len(stack) < 2:\n                return ('err', 'stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            stack.append(a - b)\n            pc += 1\n        elif op == 'DIV':\n            if len(stack) < 2:\n                return ('err', 'stack underflow')\n            b = stack.pop()\n            a = stack.pop()\n            if b == 0:\n                return ('err', 'division by zero')\n            q = abs(a) // abs(b)\n            if (a < 0) ^ (b < 0):\n                q = -q\n            stack.append(q)\n            pc += 1\n        elif op == 'DUP':\n            if len(stack) < 1:\n                return ('err', 'stack underflow')\n            stack.append(stack[-1])\n            pc += 1\n        elif op == 'SWAP':\n            if len(stack) < 2:\n                return ('err', 'stack underflow')\n            stack[-1], stack[-2] = stack[-2], stack[-1]\n            pc += 1\n        elif op == 'JMP':\n            if len(instr) != 2:\n                return ('err', 'invalid JMP instruction')\n            pc += instr[1]\n        elif op == 'JZ':\n            if len(instr) != 2:\n                return ('err', 'invalid JZ instruction')\n            if len(stack) < 1:\n                return ('err', 'stack underflow')\n            cond = stack.pop()\n            if cond == 0:\n                pc += instr[1]\n            else:\n                pc += 1\n        elif op == 'HALT':\n            if len(stack) < 1:\n                return ('err', 'stack underflow on HALT')\n            return ('ok', stack[-1])\n        else:\n            return ('err', f'unknown opcode: {op}')"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 368,
+          "thought_tokens": 1647,
+          "latency_s": 8.288,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def parse_csv_line(line: str) -> tuple[str, list[str] | str]:\n    if line == \"\":\n        return (\"ok\", [])\n\n    fields: list[str] = []\n    i = 0\n    n = len(line)\n\n    while True:\n        if i == n:\n            fields.append(\"\")\n            break\n\n        if line[i] == '\"':\n            i += 1\n            buf: list[str] = []\n            closed = False\n            while i < n:\n                ch = line[i]\n                if ch == '\"':\n                    if i + 1 < n and line[i + 1] == '\"':\n                        buf.append('\"')\n                        i += 2\n                    else:\n                        i += 1\n                        closed = True\n                        break\n                else:\n                    buf.append(ch)\n                    i += 1\n\n            if not closed:\n                return (\"err\", \"Unclosed quote in CSV field\")\n\n            fields.append(\"\".join(buf))\n            if i == n:\n                break\n            if line[i] != \",\":\n                return (\"err\", \"Expected ',' or end of line after closing quote\")\n            i += 1\n        else:\n            start = i\n            while i < n and line[i] != \",\":\n                if line[i] == '\"':\n                    return (\"err\", \"Unexpected quote in unquoted CSV field\")\n                i += 1\n\n            fields.append(line[start:i])\n            if i == n:\n                break\n            i += 1\n\n    return (\"ok\", fields)"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 668,
+          "thought_tokens": 2222,
+          "latency_s": 11.808,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from __future__ import annotations\n\n\ndef semver_match(version: str, constraints: str) -> tuple[str, bool | str]:\n    def parse_ver(s: str) -> tuple[int, int, int] | None:\n        if not isinstance(s, str) or not s:\n            return None\n        parts = s.split(\".\")\n        if len(parts) != 3:\n            return None\n        nums: list[int] = []\n        for part in parts:\n            if not part:\n                return None\n            if len(part) > 1 and part[0] == \"0\":\n                return None\n            for ch in part:\n                if ch < \"0\" or ch > \"9\":\n                    return None\n            nums.append(int(part))\n        return (nums[0], nums[1], nums[2])\n\n    ver = parse_ver(version)\n    if ver is None:\n        return (\"err\", \"invalid version\")\n\n    if not isinstance(constraints, str) or not constraints:\n        return (\"err\", \"invalid constraints\")\n\n    clauses = constraints.split(\",\")\n    parsed_clauses: list[tuple[str, tuple[int, int, int]]] = []\n    prefixes = (\">=\", \"<=\", \">\", \"<\", \"=\", \"^\", \"~\")\n\n    for clause in clauses:\n        if not clause:\n            return (\"err\", \"empty constraint clause\")\n        op = \"=\"\n        ver_str = clause\n        for prefix in prefixes:\n            if clause.startswith(prefix):\n                op = prefix\n                ver_str = clause[len(prefix) :]\n                break\n        cver = parse_ver(ver_str)\n        if cver is None:\n            return (\"err\", f\"invalid constraint: {clause}\")\n        parsed_clauses.append((op, cver))\n\n    for op, cver in parsed_clauses:\n        M, m, p = cver\n        if op == \"=\":\n            ok = ver == cver\n        elif op == \">=\":\n            ok = ver >= cver\n        elif op == \"<=\":\n            ok = ver <= cver\n        elif op == \">\":\n            ok = ver > cver\n        elif op == \"<\":\n            ok = ver < cver\n        elif op == \"^\":\n            if M > 0:\n                upper = (M + 1, 0, 0)\n            elif m > 0:\n                upper = (0, m + 1, 0)\n            else:\n                upper = (0, 0, p + 1)\n            ok = cver <= ver < upper\n        elif op == \"~\":\n            upper = (M, m + 1, 0)\n            ok = cver <= ver < upper\n        else:\n            return (\"err\", f\"unknown operator: {op}\")\n\n        if not ok:\n            return (\"ok\", False)\n\n    return (\"ok\", True)"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 910,
+          "thought_tokens": 685,
+          "latency_s": 6.608,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "def eval_expr(expr: str) -> tuple[str, int | str]:\n    if not isinstance(expr, str):\n        return (\"err\", \"expression must be a string\")\n\n    tokens: list[tuple[str, int | str]] = []\n    i = 0\n    n = len(expr)\n    while i < n:\n        ch = expr[i]\n        if ch == \" \":\n            i += 1\n        elif \"0\" <= ch <= \"9\":\n            j = i\n            while j < n and \"0\" <= expr[j] <= \"9\":\n                j += 1\n            tokens.append((\"UINT\", int(expr[i:j])))\n            i = j\n        elif ch in \"+-*/()\":\n            tokens.append((ch, ch))\n            i += 1\n        else:\n            return (\"err\", f\"unexpected character: {ch!r}\")\n\n    if not tokens:\n        return (\"err\", \"empty expression\")\n\n    pos = 0\n    m = len(tokens)\n\n    def peek() -> str | None:\n        if pos < m:\n            return tokens[pos][0]\n        return None\n\n    def parse_expr() -> tuple[bool, int | str]:\n        ok, val = parse_term()\n        if not ok:\n            return False, val\n        assert isinstance(val, int)\n        while peek() in (\"+\", \"-\"):\n            op = tokens[pos][0]\n            pos_inc()\n            ok2, rhs = parse_term()\n            if not ok2:\n                return False, rhs\n            assert isinstance(rhs, int)\n            if op == \"+\":\n                val += rhs\n            else:\n                val -= rhs\n        return True, val\n\n    def pos_inc() -> None:\n        nonlocal pos\n        pos += 1\n\n    def parse_term() -> tuple[bool, int | str]:\n        ok, val = parse_unary()\n        if not ok:\n            return False, val\n        assert isinstance(val, int)\n        while peek() in (\"*\", \"/\"):\n            op = tokens[pos][0]\n            pos_inc()\n            ok2, rhs = parse_unary()\n            if not ok2:\n                return False, rhs\n            assert isinstance(rhs, int)\n            if op == \"*\":\n                val *= rhs\n            else:\n                if rhs == 0:\n                    return False, \"division by zero\"\n                sign = -1 if (val < 0) ^ (rhs < 0) else 1\n                val = sign * (abs(val) // abs(rhs))\n        return True, val\n\n    def parse_unary() -> tuple[bool, int | str]:\n        neg = False\n        while peek() == \"-\":\n            pos_inc()\n            neg = not neg\n        ok, val = parse_primary()\n        if not ok:\n            return False, val\n        assert isinstance(val, int)\n        return True, (-val if neg else val)\n\n    def parse_primary() -> tuple[bool, int | str]:\n        tok = peek()\n        if tok is None:\n            return False, \"unexpected end of expression\"\n        if tok == \"UINT\":\n            val = tokens[pos][1]\n            pos_inc()\n            return True, val\n        if tok == \"(\":\n            pos_inc()\n            ok, val = parse_expr()\n            if not ok:\n                return False, val\n            if peek() != \")\":\n                return False, \"missing closing parenthesis\"\n            pos_inc()\n            return True, val\n        return False, f\"unexpected token: {tok!r}\"\n\n    ok, res = parse_expr()\n    if not ok:\n        return (\"err\", str(res))\n    if pos != m:\n        return (\"err\", f\"unexpected trailing token: {tokens[pos][0]!r}\")\n    assert isinstance(res, int)\n    return (\"ok\", res)"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 405,
+          "thought_tokens": 1049,
+          "latency_s": 5.659,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import deque\n\n\ndef dag_longest_path(n: int, edges: list[tuple[int, int, int]], start: int, goal: int) -> tuple[str, int | None | str]:\n    if n <= 0 or not (0 <= start < n) or not (0 <= goal < n):\n        return (\"err\", \"invalid node or n\")\n\n    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]\n    indeg = [0] * n\n\n    for u, v, w in edges:\n        if not (0 <= u < n) or not (0 <= v < n):\n            return (\"err\", \"edge node out of bounds\")\n        adj[u].append((v, w))\n        indeg[v] += 1\n\n    q = deque(i for i in range(n) if indeg[i] == 0)\n    topo: list[int] = []\n\n    while q:\n        u = q.popleft()\n        topo.append(u)\n        for v, _ in adj[u]:\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                q.append(v)\n\n    if len(topo) != n:\n        return (\"err\", \"cycle detected\")\n\n    dist: list[int | None] = [None] * n\n    dist[start] = 0\n\n    for u in topo:\n        du = dist[u]\n        if du is None:\n            continue\n        for v, w in adj[u]:\n            cand = du + w\n            dv = dist[v]\n            if dv is None or cand > dv:\n                dist[v] = cand\n\n    return (\"ok\", dist[goal])"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "python",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 404,
+          "thought_tokens": 714,
+          "latency_s": 4.978,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "from collections import OrderedDict\n\n\ndef lru_sim(\n    cap: int, ops: list[tuple[str, int] | tuple[str, int, int]]\n) -> tuple[str, list[int | None] | str]:\n    if cap <= 0:\n        return (\"err\", \"Capacity must be greater than 0\")\n\n    cache: OrderedDict[int, int] = OrderedDict()\n    results: list[int | None] = []\n\n    for op in ops:\n        if not op:\n            return (\"err\", \"Empty operation\")\n        kind = op[0]\n        if kind == \"GET\":\n            if len(op) != 2:\n                return (\"err\", f\"Invalid GET operation: {op}\")\n            k = op[1]\n            if k in cache:\n                cache.move_to_end(k)\n                results.append(cache[k])\n            else:\n                results.append(None)\n        elif kind == \"PUT\":\n            if len(op) != 3:\n                return (\"err\", f\"Invalid PUT operation: {op}\")\n            k, v = op[1], op[2]\n            if k in cache:\n                cache[k] = v\n                cache.move_to_end(k)\n            else:\n                if len(cache) >= cap:\n                    cache.popitem(last=False)\n                cache[k] = v\n        elif kind == \"DEL\":\n            if len(op) != 2:\n                return (\"err\", f\"Invalid DEL operation: {op}\")\n            k = op[1]\n            cache.pop(k, None)\n        else:\n            return (\"err\", f\"Unknown operation: {kind}\")\n\n    return (\"ok\", results)"
+        }
+      ]
+    },
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "lir",
+      "pass_at_1": false,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 30.67,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 1507,
+          "thought_tokens": 6488,
+          "latency_s": 30.01,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "E t0 { 0:(i) 1:() 2:() 3:() 4:() 5:() 6:(i) 7:(i) 8:() }\nF f0 (a0:[t0]) -> res<i s> {\nb0:\nr0 = std.len(a0)\nr1 = new [i]()\njmp b1(0 r1 0)\nb1(r2:i r3:[i] r4:i):\nr5 = >=i r4 50\nbr r5 b2 b3\nb2:\nr6 = new res<i s>.1(\"max steps\")\nret r6\nb3:\nr7 = >=i r2 0\nr8 = <i r2 r0\nr9 = && r7 r8\nbr r9 b4 b5\nb5:\nr10 = new res<i s>.1(\"pc out of bounds\")\nret r10\nb4:\nr11 = std.list_get(a0 r2)\nmatch r11 { 0:b5 1:b6 }\nb6(r12:t0):\nr13 = +i r4 1\nr14 = +i r2 1\nmatch r12 { 0:b7 1:b8 2:b9 3:b10 4:b11 5:b12 6:b13 7:b14 8:b15 }\nb7(r15:i):\nr18 = std.list_push(r3 r15)\njmp b1(r14 r18 r13)\nb8:\njmp b16(0)\nb9:\njmp b16(1)\nb10:\njmp b16(2)\nb12:\njmp b16(3)\nb11:\nr19 = std.len(r3)\nr20 = >i r19 0\nbr r20 b17 b18\nb17:\nr21 = -i r19 1\nr22 = std.list_get(r3 r21)\nmatch r22 { 0:b18 1:b19 }\nb19(r23:i):\nr24 = std.list_push(r3 r23)\njmp b1(r14 r24 r13)\nb13(r16:i):\nr25 = +i r2 r16\njmp b1(r25 r3 r13)\nb14(r17:i):\nr26 = std.len(r3)\nr27 = >i r26 0\nbr r27 b20 b18\nb20:\nr28 = -i r26 1\nr29 = std.list_get(r3 r28)\nmatch r29 { 0:b18 1:b21 }\nb21(r30:i):\nr31 = std.list_slice(r3 0 r28)\nr32 = ==i r30 0\nbr r32 b22 b23\nb22:\nr33 = +i r2 r17\njmp b1(r33 r31 r13)\nb23:\njmp b1(r14 r31 r13)\nb15:\nr34 = std.len(r3)\nr35 = >i r34 0\nbr r35 b24 b18\nb24:\nr36 = -i r34 1\nr37 = std.list_get(r3 r36)\nmatch r37 { 0:b18 1:b25 }\nb25(r38:i):\nr39 = new res<i s>.0(r38)\nret r39\nb18:\nr40 = new res<i s>.1(\"underflow\")\nret r40\nb16(r41:i):\nr42 = std.len(r3)\nr43 = >=i r42 2\nbr r43 b26 b18\nb26:\nr44 = -i r42 1\nr45 = -i r42 2\nr46 = std.list_get(r3 r44)\nmatch r46 { 0:b18 1:b27 }\nb27(r47:i):\nr48 = std.list_get(r3 r45)\nmatch r48 { 0:b18 1:b28 }\nb28(r49:i):\nr50 = std.list_slice(r3 0 r45)\nr51 = ==i r41 0\nbr r51 b29 b30\nb29:\nr52 = +i r49 r47\nr53 = std.list_push(r50 r52)\njmp b1(r14 r53 r13)\nb30:\nr54 = ==i r41 1\nbr r54 b31 b32\nb31:\nr55 = -i r49 r47\nr56 = std.list_push(r50 r55)\njmp b1(r14 r56 r13)\nb32:\nr57 = ==i r41 2\nbr r57 b33 b34\nb33:\nr58 = ==i r47 0\nbr r58 b35 b36\nb35:\nr59 = new res<i s>.1(\"div by zero\")\nret r59\nb36:\nr60 = /i r49 r47\nr61 = std.list_push(r50 r60)\njmp b1(r14 r61 r13)\nb34:\nr62 = std.list_push(r50 r47)\nr63 = std.list_push(r62 r49)\njmp b1(r14 r63 r13)\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 962,
+          "thought_tokens": 5076,
+          "latency_s": 22.735,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "F f0 (a0:s) -> res<[s] s> {\nb0:\nr0 = std.len(a0)\nr1 = ==i r0 0\nr2 = new [s]()\nbr r1 b1 b2(0 r2)\nb1:\nr3 = new res<[s] s>.0(r2)\nret r3\nb2(r4:i r5:[s]):\nr6 = >=i r4 r0\nbr r6 b3 b4\nb3:\nr7 = std.list_push(r5 \"\")\nr8 = new res<[s] s>.0(r7)\nret r8\nb4:\nr9 = +i r4 1\nr10 = std.str_slice(a0 r4 r9)\nr11 = ==s r10 \"\\\"\"\nbr r11 b5(r9 r9 \"\" r5) b6(r4 r4 r5)\nb6(r12:i r13:i r14:[s]):\nr15 = >=i r13 r0\nbr r15 b7 b8\nb7:\nr16 = std.str_slice(a0 r12 r13)\nr17 = std.list_push(r14 r16)\nr18 = new res<[s] s>.0(r17)\nret r18\nb8:\nr19 = +i r13 1\nr20 = std.str_slice(a0 r13 r19)\nr21 = ==s r20 \",\"\nbr r21 b9 b10\nb9:\nr22 = std.str_slice(a0 r12 r13)\nr23 = std.list_push(r14 r22)\njmp b2(r19 r23)\nb10:\nr24 = ==s r20 \"\\\"\"\nbr r24 b11 b6(r12 r19 r14)\nb11:\nr25 = new res<[s] s>.1(\"unexpected quote in unquoted field\")\nret r25\nb5(r26:i r27:i r28:s r29:[s]):\nr30 = >=i r27 r0\nbr r30 b12 b13\nb12:\nr31 = new res<[s] s>.1(\"unclosed quote\")\nret r31\nb13:\nr32 = +i r27 1\nr33 = std.str_slice(a0 r27 r32)\nr34 = ==s r33 \"\\\"\"\nbr r34 b14 b5(r26 r32 r28 r29)\nb14:\nr35 = std.str_slice(a0 r26 r27)\nr36 = std.str_cat(r28 r35)\nr37 = >=i r32 r0\nbr r37 b15 b16\nb15:\nr38 = std.list_push(r29 r36)\nr39 = new res<[s] s>.0(r38)\nret r39\nb16:\nr40 = +i r32 1\nr41 = std.str_slice(a0 r32 r40)\nr42 = ==s r41 \"\\\"\"\nbr r42 b17 b18\nb17:\nr43 = std.str_cat(r36 \"\\\"\")\njmp b5(r40 r40 r43 r29)\nb18:\nr44 = ==s r41 \",\"\nbr r44 b19 b20\nb19:\nr45 = std.list_push(r29 r36)\njmp b2(r40 r45)\nb20:\nr46 = new res<[s] s>.1(\"invalid char after closing quote\")\nret r46\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "lir",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 31.94,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 31.869,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 30.765,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "lir",
+      "pass_at_1": false,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1506,
+          "thought_tokens": 6686,
+          "latency_s": 29.697,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[145:23] Ungültiger Wert bei IDENT('r')",
+          "code": "T t0 { i i }\nF f0 (a0:s) -> res<i s> {\nb0:\nr0 = call f2(a0 0)\nmatch r0 { 0:b1 1:b2 }\nb1(r1:t0):\nr2 = get r1.0\nr3 = get r1.1\nr4 = call f1(a0 r3)\nr5 = std.len(a0)\nr6 = ==i r4 r5\nbr r6 b3 b4\nb2(r7:s):\nr8 = new res<i s>.1(r7)\nret r8\nb3:\nr9 = new res<i s>.0(r2)\nret r9\nb4:\nr10 = new res<i s>.1(\"trailing tokens\")\nret r10\n}\nF f1 (a0:s a1:i) -> i {\nb0:\nr0 = std.len(a0)\njmp b1(a1)\nb1(r1:i):\nr2 = <i r1 r0\nbr r2 b2 b3\nb2:\nr3 = +i r1 1\nr4 = std.str_slice(a0 r1 r3)\nr5 = ==s r4 \" \"\nbr r5 b4 b3\nb4:\njmp b1(r3)\nb3:\nret r1\n}\nF f2 (a0:s a1:i) -> res<t0 s> {\nb0:\nr0 = call f3(a0 a1)\nmatch r0 { 0:b1 1:b2 }\nb2(r1:s):\nr2 = new res<t0 s>.1(r1)\nret r2\nb1(r3:t0):\nr4 = get r3.0\nr5 = get r3.1\njmp b3(r4 r5)\nb3(r6:i r7:i):\nr8 = call f1(a0 r7)\nr9 = std.len(a0)\nr10 = <i r8 r9\nbr r10 b4 b5\nb5:\nr11 = new t0(r6 r7)\nr12 = new res<t0 s>.0(r11)\nret r12\nb4:\nr13 = +i r8 1\nr14 = std.str_slice(a0 r8 r13)\nr15 = ==s r14 \"+\"\nbr r15 b6 b7\nb7:\nr16 = ==s r14 \"-\"\nbr r16 b8 b5\nb6:\nr17 = call f3(a0 r13)\nmatch r17 { 0:b9 1:b10 }\nb9(r18:t0):\nr19 = get r18.0\nr20 = get r18.1\nr21 = +i r6 r19\njmp b3(r21 r20)\nb10(r22:s):\nr23 = new res<t0 s>.1(r22)\nret r23\nb8:\nr24 = call f3(a0 r13)\nmatch r24 { 0:b11 1:b12 }\nb11(r25:t0):\nr26 = get r25.0\nr27 = get r25.1\nr28 = -i r6 r26\njmp b3(r28 r27)\nb12(r29:s):\nr30 = new res<t0 s>.1(r29)\nret r30\n}\nF f3 (a0:s a1:i) -> res<t0 s> {\nb0:\nr0 = call f4(a0 a1)\nmatch r0 { 0:b1 1:b2 }\nb2(r1:s):\nr2 = new res<t0 s>.1(r1)\nret r2\nb1(r3:t0):\nr4 = get r3.0\nr5 = get r3.1\njmp b3(r4 r5)\nb3(r6:i r7:i):\nr8 = call f1(a0 r7)\nr9 = std.len(a0)\nr10 = <i r8 r9\nbr r10 b4 b5\nb5:\nr11 = new t0(r6 r7)\nr12 = new res<t0 s>.0(r11)\nret r12\nb4:\nr13 = +i r8 1\nr14 = std.str_slice(a0 r8 r13)\nr15 = ==s r14 \"*\"\nbr r15 b6 b7\nb7:\nr16 = ==s r14 \"/\"\nbr r16 b8 b5\nb6:\nr17 = call f4(a0 r13)\nmatch r17 { 0:b9 1:b10 }\nb9(r18:t0):\nr19 = get r18.0\nr20 = get r18.1\nr21 = *i r6 r19\njmp b3(r21 r20)\nb10(r22:s):\nr23 = new res<t0 s>.1(r22)\nret r23\nb8:\nr24 = call f4(a0 r13)\nmatch r24 { 0:b11 1:b12 }\nb11(r25:t0):\nr26 = get r25.0\nr27 = get r25.1\nr28 = ==i r26 0\nbr r28 b13 b14\nb13:\nr29 = new res<t0 s>.1(\"division by zero\")\nret r29\nb14:\nr30 = /i r6 r26\njmp b3(r30 r27)\nb12(r31:s):\nr32 = new res<t0 s>.1(r"
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 2587,
+          "thought_tokens": 4658,
+          "latency_s": 23.643,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "T t0 { i i }\nF f0 (a0:s) -> res<i s> {\nb0:\nr0 = call f2(a0 0)\nmatch r0 { 0:b1 1:b2 }\nb1(r1:t0):\nr2 = get r1.0\nr3 = get r1.1\nr4 = call f1(a0 r3)\nr5 = std.len(a0)\nr6 = ==i r4 r5\nbr r6 b3 b4\nb2(r7:s):\nr8 = new res<i s>.1(r7)\nret r8\nb3:\nr9 = new res<i s>.0(r2)\nret r9\nb4:\nr10 = new res<i s>.1(\"trailing tokens\")\nret r10\n}\nF f1 (a0:s a1:i) -> i {\nb0:\nr0 = std.len(a0)\njmp b1(a1)\nb1(r1:i):\nr2 = <i r1 r0\nbr r2 b2 b3\nb2:\nr3 = +i r1 1\nr4 = std.str_slice(a0 r1 r3)\nr5 = ==s r4 \" \"\nbr r5 b4 b3\nb4:\njmp b1(r3)\nb3:\nret r1\n}\nF f2 (a0:s a1:i) -> res<t0 s> {\nb0:\nr0 = call f3(a0 a1)\nmatch r0 { 0:b1 1:b2 }\nb2(r1:s):\nr2 = new res<t0 s>.1(r1)\nret r2\nb1(r3:t0):\nr4 = get r3.0\nr5 = get r3.1\njmp b3(r4 r5)\nb3(r6:i r7:i):\nr8 = call f1(a0 r7)\nr9 = std.len(a0)\nr10 = <i r8 r9\nbr r10 b4 b5\nb5:\nr11 = new t0(r6 r8)\nr12 = new res<t0 s>.0(r11)\nret r12\nb4:\nr13 = +i r8 1\nr14 = std.str_slice(a0 r8 r13)\nr15 = ==s r14 \"+\"\nbr r15 b6 b7\nb7:\nr16 = ==s r14 \"-\"\nbr r16 b8 b5\nb6:\nr17 = call f3(a0 r13)\nmatch r17 { 0:b9 1:b10 }\nb9(r18:t0):\nr19 = get r18.0\nr20 = get r18.1\nr21 = +i r6 r19\njmp b3(r21 r20)\nb10(r22:s):\nr23 = new res<t0 s>.1(r22)\nret r23\nb8:\nr24 = call f3(a0 r13)\nmatch r24 { 0:b11 1:b12 }\nb11(r25:t0):\nr26 = get r25.0\nr27 = get r25.1\nr28 = -i r6 r26\njmp b3(r28 r27)\nb12(r29:s):\nr30 = new res<t0 s>.1(r29)\nret r30\n}\nF f3 (a0:s a1:i) -> res<t0 s> {\nb0:\nr0 = call f4(a0 a1)\nmatch r0 { 0:b1 1:b2 }\nb2(r1:s):\nr2 = new res<t0 s>.1(r1)\nret r2\nb1(r3:t0):\nr4 = get r3.0\nr5 = get r3.1\njmp b3(r4 r5)\nb3(r6:i r7:i):\nr8 = call f1(a0 r7)\nr9 = std.len(a0)\nr10 = <i r8 r9\nbr r10 b4 b5\nb5:\nr11 = new t0(r6 r8)\nr12 = new res<t0 s>.0(r11)\nret r12\nb4:\nr13 = +i r8 1\nr14 = std.str_slice(a0 r8 r13)\nr15 = ==s r14 \"*\"\nbr r15 b6 b7\nb7:\nr16 = ==s r14 \"/\"\nbr r16 b8 b5\nb6:\nr17 = call f4(a0 r13)\nmatch r17 { 0:b9 1:b10 }\nb9(r18:t0):\nr19 = get r18.0\nr20 = get r18.1\nr21 = *i r6 r19\njmp b3(r21 r20)\nb10(r22:s):\nr23 = new res<t0 s>.1(r22)\nret r23\nb8:\nr24 = call f4(a0 r13)\nmatch r24 { 0:b11 1:b12 }\nb11(r25:t0):\nr26 = get r25.0\nr27 = get r25.1\nr28 = ==i r26 0\nbr r28 b13 b14\nb13:\nr29 = new res<t0 s>.1(\"division by zero\")\nret r29\nb14:\nr30 = /i r6 r26\njmp b3(r30 r27)\nb12(r31:s):\nr32 = new res<t0 s>.1(r31)\nret r32\n}\nF f4 (a0:s a1:i) -> res<t0 s> {\nb0:\nr0 = call f1(a0 a1)\nr1 = std.len(a0)\nr2 = <i r0 r1\nbr r2 b1 b2\nb2:\nr3 = new res<t0 s>.1(\"unexpected end of input\")\nret r3\nb1:\nr4 = +i r0 1\nr5 = std.str_slice(a0 r0 r4)\nr6 = ==s r5 \"-\"\nbr r6 b3 b4\nb3:\nr7 = call f4(a0 r4)\nmatch r7 { 0:b5 1:b6 }\nb5(r8:t0):\nr9 = get r8.0\nr10 = get r8.1\nr11 = negi r9\nr12 = new t0(r11 r10)\nr13 = new res<t0 s>.0(r12)\nret r13\nb6(r14:s):\nr15 = new res<t0 s>.1(r14)\nret r15\nb4:\nr16 = call f5(a0 r0)\nret r16\n}\nF f5 (a0:s a1:i) -> res<t0 s> {\nb0:\nr0 = std.len(a0)\nr1 = <i a1 r0\nbr r1 b1 b2\nb2:\nr2 = new res<t0 s>.1(\"unexpected end of input\")\nret r2\nb1:\nr3 = +i a1 1\nr4 = std.str_slice(a0 a1 r3)\nr5 = ==s r4 \"(\"\nbr r5 b3 b4\nb3:\nr6 = call f2(a0 r3)\nmatch r6 { 0:b5 1:b6 }\nb6(r7:s):\nr8 = new res<t0 s>.1(r7)\nret r8\nb5(r9:t0):\nr10 = get r9.0\nr11 = get r9.1\nr12 = call f1(a0 r11)\nr13 = <i r12 r0\nbr r13 b7 b8\nb8:\nr14 = new res<t0 s>.1(\"expected ')'\")\nret r14\nb7:\nr15 = +i r12 1\nr16 = std.str_slice(a0 r12 r15)\nr17 = ==s r16 \")\"\nbr r17 b9 b8\nb9:\nr18 = new t0(r10 r15)\nr19 = new res<t0 s>.0(r18)\nret r19\nb4:\njmp b10(a1)\nb10(r20:i):\nr21 = <i r20 r0\nbr r21 b11 b12\nb11:\nr22 = +i r20 1\nr23 = std.str_slice(a0 r20 r22)\nr24 = std.str_cmp(r23 \"0\")\nr25 = >=i r24 0\nr26 = std.str_cmp(r23 \"9\")\nr27 = <=i r26 0\nr28 = && r25 r27\nbr r28 b13 b12\nb13:\njmp b10(r22)\nb12:\nr29 = ==i r20 a1\nbr r29 b14 b15\nb14:\nr30 = new res<t0 s>.1(\"unexpected token\")\nret r30\nb15:\nr31 = std.str_slice(a0 a1 r20)\nr32 = std.parse_int(r31)\nmatch r32 { 0:b16 1:b17 }\nb16(r33:i):\nr34 = new t0(r33 r20)\nr35 = new res<t0 s>.0(r34)\nret r35\nb17(r36:s):\nr37 = new res<t0 s>.1(r36)\nret r37\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "lir",
+      "pass_at_1": false,
+      "pass_final": false,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 32.575,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        },
+        {
+          "attempt": 2,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 30.149,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        },
+        {
+          "attempt": 3,
+          "completion_tokens": 0,
+          "thought_tokens": 8192,
+          "latency_s": 32.247,
+          "parse_ok": false,
+          "verify_ok": false,
+          "passed": false,
+          "error_stage": "parse",
+          "error_codes": [
+            "PARSE"
+          ],
+          "feedback": "[1:1] Programm muss mindestens eine Funktion (F) enthalten",
+          "code": ""
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "lir",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1314,
+          "thought_tokens": 6639,
+          "latency_s": 28.969,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "E t0 { 0:(i) 1:(i i) 2:(i) }\nF f0 (a0:i a1:[t0]) -> res<[opt<i>] s> {\nb0:\nr0 = <=i a0 0\nbr r0 b1 b2\nb1:\nr1 = new res<[opt<i>] s>.1(\"capacity must be positive\")\nret r1\nb2:\nr2 = std.len(a1)\nr3 = new {i:i}()\nr4 = new [i]()\nr5 = new [opt<i>]()\njmp b3(0 r3 r4 r5)\nb3(r6:i r7:{i:i} r8:[i] r9:[opt<i>]):\nr10 = <i r6 r2\nbr r10 b4 b5\nb5:\nr11 = new res<[opt<i>] s>.0(r9)\nret r11\nb4:\nr12 = std.list_get(a1 r6)\nmatch r12 { 0:b6 1:b7 }\nb6:\nr13 = +i r6 1\njmp b3(r13 r7 r8 r9)\nb7(r14:t0):\nmatch r14 { 0:b8 1:b9 2:b10 }\nb8(r15:i):\nr16 = std.map_get(r7 r15)\nmatch r16 { 0:b11 1:b12 }\nb11:\nr17 = new opt<i>.0()\nr18 = std.list_push(r9 r17)\njmp b13(r7 r8 r18)\nb12(r19:i):\nr20 = call f1(r8 r15)\nr21 = std.list_push(r20 r15)\nr22 = new opt<i>.1(r19)\nr23 = std.list_push(r9 r22)\njmp b13(r7 r21 r23)\nb9(r24:i r25:i):\nr26 = std.map_get(r7 r24)\nmatch r26 { 0:b14 1:b15 }\nb15(r27:i):\nr28 = std.map_set(r7 r24 r25)\nr29 = call f1(r8 r24)\nr30 = std.list_push(r29 r24)\njmp b13(r28 r30 r9)\nb14:\nr31 = std.len(r8)\nr32 = >=i r31 a0\nbr r32 b16 b17\nb16:\nr33 = std.list_get(r8 0)\nmatch r33 { 0:b18 1:b19 }\nb18:\njmp b20(r7 r8)\nb19(r34:i):\nr35 = std.map_del(r7 r34)\nr36 = std.list_slice(r8 1 r31)\njmp b20(r35 r36)\nb17:\njmp b20(r7 r8)\nb20(r37:{i:i} r38:[i]):\nr39 = std.map_set(r37 r24 r25)\nr40 = std.list_push(r38 r24)\njmp b13(r39 r40 r9)\nb10(r41:i):\nr42 = std.map_get(r7 r41)\nmatch r42 { 0:b21 1:b22 }\nb21:\njmp b13(r7 r8 r9)\nb22(r43:i):\nr44 = std.map_del(r7 r41)\nr45 = call f1(r8 r41)\njmp b13(r44 r45 r9)\nb13(r46:{i:i} r47:[i] r48:[opt<i>]):\nr49 = +i r6 1\njmp b3(r49 r46 r47 r48)\n}\nF f1 (a0:[i] a1:i) -> [i] {\nb0:\nr0 = new [i]()\nr1 = std.len(a0)\njmp b1(0 r0)\nb1(r2:i r3:[i]):\nr4 = <i r2 r1\nbr r4 b2 b3\nb2:\nr5 = std.list_get(a0 r2)\nmatch r5 { 0:b4 1:b5 }\nb4:\nr6 = +i r2 1\njmp b1(r6 r3)\nb5(r7:i):\nr8 = !=i r7 a1\nbr r8 b6 b7\nb6:\nr9 = std.list_push(r3 r7)\njmp b8(r9)\nb7:\njmp b8(r3)\nb8(r10:[i]):\nr11 = +i r2 1\njmp b1(r11 r10)\nb3:\nret r3\n}"
+        }
+      ]
+    }
+  ]
+}

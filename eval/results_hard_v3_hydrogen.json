@@ -1,0 +1,150 @@
+{
+  "backend": "gemini",
+  "model": "gemini-4-hydrogen",
+  "grammar": false,
+  "repair_rounds": 2,
+  "summaries": [
+    {
+      "mode": "lir3",
+      "tasks": 6,
+      "parse_ok_pct": 100.0,
+      "verify_ok_pct": 100.0,
+      "pass_at_1_pct": 100.0,
+      "pass_final_pct": 100.0,
+      "avg_tokens_attempt1": 788.2,
+      "avg_thought_tokens_attempt1": 4346.2,
+      "avg_tokens_total": 788.2,
+      "tokens_estimated": false,
+      "avg_latency_s": 19.26,
+      "attempt1_errors": {}
+    }
+  ],
+  "results": [
+    {
+      "task_id": "h01_mini_vm_exec",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1029,
+          "thought_tokens": 3560,
+          "latency_s": 17.173,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "E t0 { 0:(i) 1:() 2:() 3:() 4:() 5:() 6:(i) 7:(i) 8:() }\n\nfn f0(a0:[t0]) -> res<i, s> {\n  n = len(a0)\n  pc = 0\n  steps = 0\n  st: [i] = []\n  while true {\n    if pc < 0 || pc >= n {\n      ret err(\"pc out of bounds\")\n    }\n    if steps >= 50 {\n      ret err(\"step limit exceeded\")\n    }\n    steps = steps + 1\n    op = t0.8\n    match a0[pc] {\n      some(v) => { op = v }\n      none => ret err(\"pc out of bounds\")\n    }\n    a = 0\n    b = 0\n    match op {\n      0(v) => {\n        st = push(st, v)\n        pc = pc + 1\n      }\n      1 => {\n        if len(st) < 2 {\n          ret err(\"stack underflow\")\n        }\n        match last(st) {\n          some(v) => { b = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        match last(st) {\n          some(v) => { a = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        st = push(st, a + b)\n        pc = pc + 1\n      }\n      2 => {\n        if len(st) < 2 {\n          ret err(\"stack underflow\")\n        }\n        match last(st) {\n          some(v) => { b = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        match last(st) {\n          some(v) => { a = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        st = push(st, a - b)\n        pc = pc + 1\n      }\n      3 => {\n        if len(st) < 2 {\n          ret err(\"stack underflow\")\n        }\n        match last(st) {\n          some(v) => { b = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        if b == 0 {\n          ret err(\"division by zero\")\n        }\n        match last(st) {\n          some(v) => { a = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        st = push(st, a / b)\n        pc = pc + 1\n      }\n      4 => {\n        match last(st) {\n          some(v) => { a = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = push(st, a)\n        pc = pc + 1\n      }\n      5 => {\n        if len(st) < 2 {\n          ret err(\"stack underflow\")\n        }\n        match last(st) {\n          some(v) => { b = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        match last(st) {\n          some(v) => { a = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        st = push(st, b)\n        st = push(st, a)\n        pc = pc + 1\n      }\n      6(off) => {\n        pc = pc + off\n      }\n      7(off) => {\n        match last(st) {\n          some(v) => { a = v }\n          none => ret err(\"stack underflow\")\n        }\n        st = pop(st)\n        if a == 0 {\n          pc = pc + off\n        } else {\n          pc = pc + 1\n        }\n      }\n      8 => {\n        match last(st) {\n          some(v) => ret ok(v)\n          none => ret err(\"empty stack\")\n        }\n      }\n    }\n  }\n  ret err(\"unreachable\")\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h02_csv_quote_parser",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 469,
+          "thought_tokens": 3287,
+          "latency_s": 15.038,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "fn f0(a0:s) -> res<[s], s> {\n  fields: [s] = []\n  n = len(a0)\n  if n == 0 {\n    ret ok(fields)\n  }\n  i = 0\n  running = true\n  while running {\n    if i == n {\n      fields = push(fields, \"\")\n      running = false\n    } else {\n      c = a0[i]\n      if c == \"\\\"\" {\n        i = i + 1\n        cur = \"\"\n        closed = false\n        while i < n {\n          ch = a0[i]\n          if ch == \"\\\"\" {\n            if i + 1 < n && a0[i + 1] == \"\\\"\" {\n              cur = cur + \"\\\"\"\n              i = i + 2\n            } else {\n              i = i + 1\n              closed = true\n              break\n            }\n          } else {\n            cur = cur + ch\n            i = i + 1\n          }\n        }\n        if !closed {\n          ret err(\"unclosed quote\")\n        }\n        fields = push(fields, cur)\n        if i == n {\n          running = false\n        } else if a0[i] == \",\" {\n          i = i + 1\n        } else {\n          ret err(\"unexpected char after closing quote\")\n        }\n      } else {\n        cur2 = \"\"\n        done = false\n        while i < n {\n          ch2 = a0[i]\n          if ch2 == \",\" {\n            i = i + 1\n            done = true\n            break\n          } else if ch2 == \"\\\"\" {\n            ret err(\"quote in unquoted field\")\n          } else {\n            cur2 = cur2 + ch2\n            i = i + 1\n          }\n        }\n        fields = push(fields, cur2)\n        if !done {\n          running = false\n        }\n      }\n    }\n  }\n  ret ok(fields)\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h03_semver_range_eval",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 1175,
+          "thought_tokens": 4726,
+          "latency_s": 19.452,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "T t0 { i, i, i }\n\nfn f0(a0:s, a1:s) -> res<b, s> {\n  ver = f2(a0)?\n  clauses = split(a1, \",\")\n  all_ok = true\n  for cl in clauses {\n    r = f4(ver, cl)?\n    if !r {\n      all_ok = false\n    }\n  }\n  ret ok(all_ok)\n}\n\nfn f1(a0:s) -> res<i, s> {\n  if len(a0) == 0 {\n    ret err(\"empty\")\n  }\n  if len(a0) > 1 && a0[0] == \"0\" {\n    ret err(\"leading zero\")\n  }\n  for ch in a0 {\n    if ch < \"0\" || ch > \"9\" {\n      ret err(\"invalid digit\")\n    }\n  }\n  v = parse_i(a0)?\n  ret ok(v)\n}\n\nfn f2(a0:s) -> res<t0, s> {\n  parts = split(a0, \".\")\n  if len(parts) != 3 {\n    ret err(\"invalid semver\")\n  }\n  m0 = f1(parts[0] ?? \"\")?\n  m1 = f1(parts[1] ?? \"\")?\n  m2 = f1(parts[2] ?? \"\")?\n  ret ok(t0(m0, m1, m2))\n}\n\nfn f3(a0:t0, a1:t0) -> i {\n  if a0.0 != a1.0 {\n    if a0.0 < a1.0 {\n      ret -1\n    } else {\n      ret 1\n    }\n  }\n  if a0.1 != a1.1 {\n    if a0.1 < a1.1 {\n      ret -1\n    } else {\n      ret 1\n    }\n  }\n  if a0.2 != a1.2 {\n    if a0.2 < a1.2 {\n      ret -1\n    } else {\n      ret 1\n    }\n  }\n  ret 0\n}\n\nfn f4(a0:t0, a1:s) -> res<b, s> {\n  if len(a1) == 0 {\n    ret err(\"empty constraint\")\n  }\n  op = \"=\"\n  vs = a1\n  if starts_with(a1, \">=\") {\n    op = \">=\"\n    vs = a1[2..len(a1)]\n  } else if starts_with(a1, \"<=\") {\n    op = \"<=\"\n    vs = a1[2..len(a1)]\n  } else if starts_with(a1, \">\") {\n    op = \">\"\n    vs = a1[1..len(a1)]\n  } else if starts_with(a1, \"<\") {\n    op = \"<\"\n    vs = a1[1..len(a1)]\n  } else if starts_with(a1, \"=\") {\n    op = \"=\"\n    vs = a1[1..len(a1)]\n  } else if starts_with(a1, \"^\") {\n    op = \"^\"\n    vs = a1[1..len(a1)]\n  } else if starts_with(a1, \"~\") {\n    op = \"~\"\n    vs = a1[1..len(a1)]\n  }\n  target = f2(vs)?\n  c = f3(a0, target)\n  if op == \"=\" {\n    ret ok(c == 0)\n  }\n  if op == \">=\" {\n    ret ok(c >= 0)\n  }\n  if op == \"<=\" {\n    ret ok(c <= 0)\n  }\n  if op == \">\" {\n    ret ok(c > 0)\n  }\n  if op == \"<\" {\n    ret ok(c < 0)\n  }\n  if op == \"~\" {\n    if c < 0 {\n      ret ok(false)\n    }\n    upper = t0(target.0, target.1 + 1, 0)\n    ret ok(f3(a0, upper) < 0)\n  }\n  if op == \"^\" {\n    if c < 0 {\n      ret ok(false)\n    }\n    upper = t0(0, 0, 0)\n    if target.0 > 0 {\n      upper = t0(target.0 + 1, 0, 0)\n    } else if target.1 > 0 {\n      upper = t0(0, target.1 + 1, 0)\n    } else {\n      upper = t0(0, 0, target.2 + 1)\n    }\n    ret ok(f3(a0, upper) < 0)\n  }\n  ret err(\"invalid operator\")\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h04_expr_calc_precedence",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 936,
+          "thought_tokens": 3855,
+          "latency_s": 17.248,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "T t0 { i, i }\n\nfn f0(a0:s) -> res<i, s> {\n  r = f2(a0, 0)?\n  pos = f1(a0, r.1)\n  if pos < len(a0) {\n    ret err(\"unexpected trailing tokens\")\n  }\n  ret ok(r.0)\n}\n\nfn f1(a0:s, a1:i) -> i {\n  n = len(a0)\n  p = a1\n  while p < n && a0[p] == \" \" {\n    p = p + 1\n  }\n  ret p\n}\n\nfn f2(a0:s, a1:i) -> res<t0, s> {\n  r = f3(a0, a1)?\n  val = r.0\n  pos = r.1\n  n = len(a0)\n  while true {\n    pos = f1(a0, pos)\n    if pos >= n {\n      break\n    }\n    ch = a0[pos]\n    if ch == \"+\" || ch == \"-\" {\n      r2 = f3(a0, pos + 1)?\n      if ch == \"+\" {\n        val = val + r2.0\n      } else {\n        val = val - r2.0\n      }\n      pos = r2.1\n    } else {\n      break\n    }\n  }\n  ret ok(t0(val, pos))\n}\n\nfn f3(a0:s, a1:i) -> res<t0, s> {\n  r = f4(a0, a1)?\n  val = r.0\n  pos = r.1\n  n = len(a0)\n  while true {\n    pos = f1(a0, pos)\n    if pos >= n {\n      break\n    }\n    ch = a0[pos]\n    if ch == \"*\" || ch == \"/\" {\n      r2 = f4(a0, pos + 1)?\n      if ch == \"*\" {\n        val = val * r2.0\n      } else {\n        if r2.0 == 0 {\n          ret err(\"division by zero\")\n        }\n        val = val / r2.0\n      }\n      pos = r2.1\n    } else {\n      break\n    }\n  }\n  ret ok(t0(val, pos))\n}\n\nfn f4(a0:s, a1:i) -> res<t0, s> {\n  pos = f1(a0, a1)\n  if pos >= len(a0) {\n    ret err(\"unexpected end of input\")\n  }\n  if a0[pos] == \"-\" {\n    r = f4(a0, pos + 1)?\n    ret ok(t0(-r.0, r.1))\n  }\n  ret f5(a0, pos)\n}\n\nfn f5(a0:s, a1:i) -> res<t0, s> {\n  pos = f1(a0, a1)\n  n = len(a0)\n  if pos >= n {\n    ret err(\"unexpected end of input\")\n  }\n  ch = a0[pos]\n  if ch == \"(\" {\n    r = f2(a0, pos + 1)?\n    pos2 = f1(a0, r.1)\n    if pos2 >= n || a0[pos2] != \")\" {\n      ret err(\"missing closing parenthesis\")\n    }\n    ret ok(t0(r.0, pos2 + 1))\n  }\n  if is_digit(ch) {\n    start = pos\n    while pos < n && is_digit(a0[pos]) {\n      pos = pos + 1\n    }\n    v = parse_i(a0[start..pos])?\n    ret ok(t0(v, pos))\n  }\n  ret err(\"unexpected token\")\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h05_dag_longest_path",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 704,
+          "thought_tokens": 7451,
+          "latency_s": 32.838,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "T t0 { i, i, i }\n\nfn f0(a0:i, a1:[t0], a2:i, a3:i) -> res<opt<i>, s> {\n  if a0 <= 0 {\n    ret err(\"invalid n\")\n  }\n  if a2 < 0 || a2 >= a0 || a3 < 0 || a3 >= a0 {\n    ret err(\"invalid start or goal\")\n  }\n\n  empty_edges: [t0] = []\n  indeg: {i: i} = {}\n  adj: {i: [t0]} = {}\n\n  for e in a1 {\n    u = e.0\n    v = e.1\n    if u < 0 || u >= a0 || v < 0 || v >= a0 {\n      ret err(\"invalid edge\")\n    }\n    d = indeg[v] ?? 0\n    indeg = set(indeg, v, d + 1)\n    cur = adj[u] ?? empty_edges\n    cur = push(cur, e)\n    adj = set(adj, u, cur)\n  }\n\n  q: [i] = []\n  for idx in 0..a0 {\n    if (indeg[idx] ?? 0) == 0 {\n      q = push(q, idx)\n    }\n  }\n\n  topo: [i] = []\n  head = 0\n  while head < len(q) {\n    u = q[head] ?? 0\n    head = head + 1\n    topo = push(topo, u)\n    es = adj[u] ?? empty_edges\n    for e in es {\n      v = e.1\n      nd = (indeg[v] ?? 0) - 1\n      indeg = set(indeg, v, nd)\n      if nd == 0 {\n        q = push(q, v)\n      }\n    }\n  }\n\n  if len(topo) != a0 {\n    ret err(\"cycle detected\")\n  }\n\n  dist: {i: i} = {}\n  dist = set(dist, a2, 0)\n\n  for u in topo {\n    du = 0\n    has_u = false\n    match dist[u] {\n      some(val) => {\n        du = val\n        has_u = true\n      }\n      none => {\n        has_u = false\n      }\n    }\n    if has_u {\n      es = adj[u] ?? empty_edges\n      for e in es {\n        v = e.1\n        w = e.2\n        cand = du + w\n        match dist[v] {\n          some(dv) => {\n            if cand > dv {\n              dist = set(dist, v, cand)\n            }\n          }\n          none => {\n            dist = set(dist, v, cand)\n          }\n        }\n      }\n    }\n  }\n\n  ret ok(dist[a3])\n}"
+        }
+      ]
+    },
+    {
+      "task_id": "h06_lru_cache_sim",
+      "mode": "lir3",
+      "pass_at_1": true,
+      "pass_final": true,
+      "attempts": [
+        {
+          "attempt": 1,
+          "completion_tokens": 416,
+          "thought_tokens": 3198,
+          "latency_s": 13.82,
+          "parse_ok": true,
+          "verify_ok": true,
+          "passed": true,
+          "error_stage": null,
+          "error_codes": [],
+          "feedback": "",
+          "code": "E t0 { 0:(i) 1:(i i) 2:(i) }\nfn f0(a0:i, a1:[t0]) -> res<[opt<i>], s> {\n  if a0 <= 0 {\n    ret err(\"invalid capacity\")\n  }\n  out: [opt<i>] = []\n  order: [i] = []\n  vals: {i: i} = {}\n  nv: opt<i> = none\n  for op in a1 {\n    match op {\n      0(k) => {\n        match vals[k] {\n          some(v) => {\n            order = remove(order, k)\n            order = push(order, k)\n            out = push(out, some(v))\n          }\n          none => {\n            out = push(out, nv)\n          }\n        }\n      }\n      1(k, v) => {\n        if has(vals, k) {\n          vals = set(vals, k, v)\n          order = remove(order, k)\n          order = push(order, k)\n        } else {\n          if len(order) >= a0 {\n            match order[0] {\n              some(ek) => {\n                vals = del(vals, ek)\n                order = order[1..len(order)]\n              }\n              none => {\n                order = order\n              }\n            }\n          }\n          vals = set(vals, k, v)\n          order = push(order, k)\n        }\n      }\n      2(k) => {\n        if has(vals, k) {\n          vals = del(vals, k)\n          order = remove(order, k)\n        }\n      }\n    }\n  }\n  ret ok(out)\n}"
+        }
+      ]
+    }
+  ]
+}
