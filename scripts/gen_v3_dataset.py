@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import argparse
 import hashlib
 import json
@@ -377,6 +378,28 @@ def _is_near_duplicate(title: str, existing_token_sets: list[set[str]], threshol
     return False
 
 
+def _fetch(
+    api_key: str,
+    model: str,
+    max_tokens: int,
+    thinking_level: str,
+    timeout: int,
+    batch_id: int,
+    cat: str,
+    prompt: str,
+) -> tuple[int, str, list[dict[str, Any]], str | None]:
+    try:
+        data = call_gemini_json(
+            api_key, model, TEACHER_SYSTEM, prompt,
+            max_tokens=max_tokens,
+            thinking_level=thinking_level,
+            timeout=timeout,
+        )
+        return batch_id, cat, data.get("tasks", []), None
+    except Exception as exc:
+        return batch_id, cat, [], str(exc)
+
+
 def make_user_prompt(desc: str, sig: str) -> str:
     return f"Task: {desc.strip()}\nSignature: {sig.strip()}\nOutput ONLY the llm-ir-v0.3 program."
 
@@ -388,6 +411,8 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=2)
     ap.add_argument("--max-tokens", type=int, default=32768)
     ap.add_argument("--thinking-level", default="MEDIUM")
+    ap.add_argument("--workers", type=int, default=8, help="Parallele API-Requests")
+    ap.add_argument("--timeout", type=int, default=900, help="HTTP-Timeout in Sekunden (Flex: >=600)")
     ap.add_argument("--repair-ratio", type=float, default=0.35, help="Anteil zusätzlicher Repair-Dialoge")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data")
     ap.add_argument("--seed", type=int, default=42)
@@ -423,127 +448,114 @@ def main() -> None:
     attempts = 0
     cat_idx = accepted % len(CATEGORIES)
 
-    while accepted < args.target:
-        cat_name, cat_desc = CATEGORIES[cat_idx % len(CATEGORIES)]
-        cat_idx += 1
-        attempts += 1
-        need = min(args.batch_size, args.target - accepted)
-
-        domain = rng.choice(DOMAINS)
-        prev_titles = seen_titles_by_cat.get(cat_name, [])[-40:]
-        avoid_block = (
-            "\nAlready generated in this category (DO NOT repeat or rephrase these ideas):\n- "
-            + "\n- ".join(prev_titles)
-            if prev_titles else ""
-        )
-        user_prompt = (
-            f"Generate {need} distinct, medium-to-hard programming tasks in category '{cat_name}' ({cat_desc}).\n"
-            f"Use the problem domain '{domain}' as inspiration (distinct algorithm, not a trivial wrapper).\n"
-            f"Vary return types (plain values, lists, opt<T>, res<T, s>) and data structures (structs T, enums E, maps).\n"
-            f"Double-check every v3_code strictly follows llm-ir-v0.3 syntax, scoping, immutability, and typing rules "
-            f"and matches py_code on all tests (including edge cases and integer truncation toward zero)."
-            f"{avoid_block}"
-        )
-
+    in_flight = set()
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
         try:
-            data = call_gemini_json(
-                api_key,
-                args.model,
-                TEACHER_SYSTEM,
-                user_prompt,
-                max_tokens=args.max_tokens,
-                thinking_level=args.thinking_level,
-            )
-            tasks = data.get("tasks", [])
-        except (urllib.error.URLError, ValueError, KeyError, TimeoutError) as exc:
-            print(f"[Batch {attempts} | {cat_name}] API/JSON-Fehler: {exc}")
-            time.sleep(3)
-            continue
+            while accepted < args.target:
+                remaining = args.target - accepted
+                max_parallel = min(args.workers, max(1, (remaining + args.batch_size - 1) // args.batch_size))
 
-        batch_ok = 0
-        for item in tasks:
-            if accepted >= args.target:
-                break
-            ok_v, canon, err = verify_candidate(item, payload_attr)
-            if not ok_v:
-                print(f"  REJECT ({item.get('title', '?')}): {err[:140]}")
-                continue
+                while len(in_flight) < max_parallel:
+                    cat_name, cat_desc = CATEGORIES[cat_idx % len(CATEGORIES)]
+                    cat_idx += 1
+                    attempts += 1
+                    need = min(args.batch_size, remaining)
+                    domain = rng.choice(DOMAINS)
+                    prev_titles = seen_titles_by_cat.get(cat_name, [])[-40:]
+                    avoid_block = (
+                        "\nAlready generated in this category (DO NOT repeat or rephrase these ideas):\n- "
+                        + "\n- ".join(prev_titles)
+                        if prev_titles else ""
+                    )
+                    user_prompt = (
+                        f"Generate {need} distinct, medium-to-hard programming tasks in category '{cat_name}' ({cat_desc}).\n"
+                        f"Use the problem domain '{domain}' as inspiration (distinct algorithm, not a trivial wrapper).\n"
+                        f"Vary return types (plain values, lists, opt<T>, res<T, s>) and data structures (structs T, enums E, maps).\n"
+                        f"Double-check every v3_code strictly follows llm-ir-v0.3 syntax, scoping, immutability, and typing rules "
+                        f"and matches py_code on all tests (including edge cases and integer truncation toward zero)."
+                        f"{avoid_block}"
+                    )
+                    in_flight.add(pool.submit(_fetch, api_key, args.model, args.max_tokens, args.thinking_level, args.timeout, attempts, cat_name, user_prompt))
 
-            title = str(item.get("title", "")).strip()
-            if _is_near_duplicate(title, seen_title_tokens):
-                print(f"  SKIP_DUP ({title})")
-                continue
+                done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
+                for fut in done:
+                    b_id, cat_name, tasks, api_err = fut.result()
+                    if api_err:
+                        print(f"[Batch {b_id} | {cat_name}] API/JSON-Fehler: {api_err}")
+                        continue
 
-            h = hashlib.sha256(canon.encode("utf-8")).hexdigest()[:16]
-            if h in seen_hashes:
-                continue
-            seen_hashes.add(h)
+                    batch_ok = 0
+                    for item in tasks:
+                        if accepted >= args.target:
+                            break
+                        ok_v, canon, err = verify_candidate(item, payload_attr)
+                        if not ok_v:
+                            print(f"  REJECT ({item.get('title', '?')}): {err[:140]}")
+                            continue
+                        title = str(item.get("title", "")).strip()
+                        if _is_near_duplicate(title, seen_title_tokens):
+                            print(f"  SKIP_DUP ({title})")
+                            continue
+                        h = hashlib.sha256(canon.encode("utf-8")).hexdigest()[:16]
+                        if h in seen_hashes:
+                            continue
+                        seen_hashes.add(h)
 
-            seen_titles_by_cat.setdefault(cat_name, []).append(title)
-            seen_title_tokens.append(_title_tokens(title))
+                        # --- ab hier unverändert: rec / sft_single / sft_repair / py_single schreiben ---
+                        user_msg = make_user_prompt(item["description"], item["v3_signature"])
+                        rec = {
+                            "hash": h,
+                            "category": cat_name,
+                            "title": title,
+                            "description": item["description"],
+                            "v3_signature": item["v3_signature"],
+                            "v3_code": canon,
+                            "py_code": item["py_code"].strip(),
+                            "tests": item["tests"],
+                        }
+                        with raw_path.open("a", encoding="utf-8") as f:
+                            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                        with sft_path.open("a", encoding="utf-8") as f:
+                            f.write(json.dumps({
+                                "messages": [
+                                    {"role": "system", "content": LIR3_TRAIN_SYSTEM_PROMPT},
+                                    {"role": "user", "content": user_msg},
+                                    {"role": "assistant", "content": canon},
+                                ]
+                            }, ensure_ascii=False) + "\n")
+                        if rng.random() < args.repair_ratio:
+                            mut = _mutate_for_repair(canon, rng)
+                            if mut is not None:
+                                broken, stage, fb = mut
+                                with sft_path.open("a", encoding="utf-8") as f:
+                                    f.write(json.dumps({
+                                        "messages": [
+                                            {"role": "system", "content": LIR3_TRAIN_SYSTEM_PROMPT},
+                                            {"role": "user", "content": user_msg},
+                                            {"role": "assistant", "content": broken},
+                                            {"role": "user", "content": f"Your previous output failed ({stage}):\n{fb}\nFix it and output ONLY the corrected code."},
+                                            {"role": "assistant", "content": canon},
+                                        ]
+                                    }, ensure_ascii=False) + "\n")
+                        with py_path.open("a", encoding="utf-8") as f:
+                            f.write(json.dumps({
+                                "messages": [
+                                    {"role": "system", "content": "Output ONLY valid Python 3 code implementing `solve`."},
+                                    {"role": "user", "content": f"Task: {item['description'].strip()}\nOutput ONLY Python 3 code defining `solve`."},
+                                    {"role": "assistant", "content": rec["py_code"]},
+                                ]
+                            }, ensure_ascii=False) + "\n")
 
-            user_msg = make_user_prompt(item["description"], item["v3_signature"])
-            rec = {
-                "hash": h,
-                "category": cat_name,
-                "title": item.get("title", ""),
-                "description": item["description"],
-                "v3_signature": item["v3_signature"],
-                "v3_code": canon,
-                "py_code": item["py_code"].strip(),
-                "tests": item["tests"],
-            }
+                        seen_titles_by_cat.setdefault(cat_name, []).append(title)
+                        seen_title_tokens.append(_title_tokens(title))
+                        accepted += 1
+                        batch_ok += 1
+                        print(f"  ACCEPT [{accepted}/{args.target}] ({cat_name}) {title} ({len(canon)} chars)")
 
-            with raw_path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-
-            # 1-Turn SFT-Beispiel (v0.3)
-            sft_single = {
-                "messages": [
-                    {"role": "system", "content": LIR3_TRAIN_SYSTEM_PROMPT},
-                    {"role": "user", "content": user_msg},
-                    {"role": "assistant", "content": canon},
-                ]
-            }
-            with sft_path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(sft_single, ensure_ascii=False) + "\n")
-
-            # Optionales 3-Turn Repair-Beispiel aus echter Fehlermeldung
-            if rng.random() < args.repair_ratio:
-                mut = _mutate_for_repair(canon, rng)
-                if mut is not None:
-                    broken, stage, fb = mut
-                    sft_repair = {
-                        "messages": [
-                            {"role": "system", "content": LIR3_TRAIN_SYSTEM_PROMPT},
-                            {"role": "user", "content": user_msg},
-                            {"role": "assistant", "content": broken},
-                            {
-                                "role": "user",
-                                "content": f"Your previous output failed ({stage}):\n{fb}\nFix it and output ONLY the corrected code.",
-                            },
-                            {"role": "assistant", "content": canon},
-                        ]
-                    }
-                    with sft_path.open("a", encoding="utf-8") as f:
-                        f.write(json.dumps(sft_repair, ensure_ascii=False) + "\n")
-
-            # Python-Kontrollbeispiel für spätere saubere Ablation
-            py_single = {
-                "messages": [
-                    {"role": "system", "content": "Output ONLY valid Python 3 code implementing `solve`."},
-                    {"role": "user", "content": f"Task: {item['description'].strip()}\nOutput ONLY Python 3 code defining `solve`."},
-                    {"role": "assistant", "content": rec["py_code"]},
-                ]
-            }
-            with py_path.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(py_single, ensure_ascii=False) + "\n")
-
-            accepted += 1
-            batch_ok += 1
-            print(f"  ACCEPT [{accepted}/{args.target}] ({cat_name}) {rec['title']} ({len(canon)} chars)")
-
-        print(f"[Batch {attempts} | {cat_name}] {batch_ok}/{len(tasks)} akzeptiert")
+                    print(f"[Batch {b_id} | {cat_name}] {batch_ok}/{len(tasks)} akzeptiert")
+        finally:
+            for f in in_flight:
+                f.cancel()
 
 
 if __name__ == "__main__":
